@@ -1,0 +1,14 @@
+* { box-sizing: border-box; }
+body { margin: 0; font: 16px/1.6 system-ui, sans-serif; background: #f1f5f9; color: #172033; }
+header { background: #14213d; color: white; }
+nav { max-width: 980px; margin: auto; padding: 16px 24px; display: flex; gap: 20px; align-items: center; justify-content: space-between; }
+.brand { color: white; text-decoration: none; font-weight: 800; font-size: 22px; }
+main { max-width: 980px; margin: 36px auto; padding: 0 20px; }
+.hero, article, .panel { background: white; border: 1px solid #dbe4ee; border-radius: 12px; padding: 24px; }
+.hero h1 { margin: 4px 0; font-size: clamp(30px, 5vw, 48px); line-height: 1.2; }
+.eyebrow { color: #2452ab; font-weight: 700; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-top: 20px; }
+h2 { margin-top: 0; }
+.notice { padding: 10px 14px; border-radius: 6px; background: #e8effb; }
+input, select { width: 100%; padding: 10px; margin-bottom: 12px; border: 1px solid #aab8c9; border-radius: 6px; font: inherit; }
+button, .button { background: #2452ab; color: white; border: 0; border-radius: 6px; padding: 10px 16px; font: inherit; cursor: pointer; text-decoration: none; }
