@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+{% block title %}Assignments | CampusHub{% endblock %}
+{% block content %}
+<section class="panel">
+<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px">
+  <h1>My assignments</h1>
+  <a class="button" href="{{ url_for('assignments.create') }}">Add assignment</a>
+</div>
+{% if assignments %}
+<table style="width:100%;border-collapse:collapse">
+  <thead>
+    <tr><th align="left">Title</th><th align="left">Course</th><th align="left">Due date</th><th align="left">Status</th><th align="left">Actions</th></tr>
+  </thead>
+  <tbody>
+  {% for a in assignments %}
+    {% set overdue = a['status'] == 'Pending' and a['due_date'] < today %}
+    <tr>
+      <td>{{ a['title'] }}</td>
+      <td>{{ a['course_code'] }} - {{ a['course_name'] }}</td>
+      <td>{{ a['due_date'] }}{% if overdue %} <strong>(Overdue)</strong>{% endif %}</td>
+      <td>{{ a['status'] }}</td>
+      <td style="display:flex;gap:8px;flex-wrap:wrap">
+        <form method="post" action="{{ url_for('assignments.toggle', assignment_id=a['id']) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit">{% if a['status'] == 'Pending' %}Mark completed{% else %}Mark pending{% endif %}</button>
+        </form>
+        <a class="button" href="{{ url_for('assignments.edit', assignment_id=a['id']) }}">Edit</a>
+        <form method="post" action="{{ url_for('assignments.delete', assignment_id=a['id']) }}" onsubmit="return confirm('Delete this assignment?');">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit">Delete</button>
+        </form>
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p>No assignments yet.</p>
+{% endif %}
+</section>
+{% endblock %}
