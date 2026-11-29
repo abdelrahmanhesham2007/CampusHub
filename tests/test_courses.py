@@ -1,0 +1,126 @@
+import pytest
+from app import create_app
+from db import get_db
+
+
+@pytest.fixture
+def app(tmp_path):
+    app = create_app({
+        "TESTING": True,
+        "DATABASE": str(tmp_path / "courses.sqlite3"),
+        "SECRET_KEY": "test-key",
+        "WTF_CSRF_ENABLED": False
+    })
+
+    with app.app_context():
+        db = get_db()
+        db.execute(
+            "INSERT INTO users (id, name, email, password_hash) "
+            "VALUES (1, 'Test Student', 'test@example.com', 'test')"
+        )
+        db.commit()
+
+    return app
+
+
+@pytest.fixture
+def client(app):
+    client = app.test_client()
+
+    with client.session_transaction() as session:
+        session["user_id"] = 1
+
+    return client
+
+
+def test_add_course(client):
+    response = client.post("/courses/add", data={
+        "name": "Software Engineering",
+        "code": "CSCI313"
+    }, follow_redirects=True)
+
+    assert response.status_code == 200
+    assert b"Software Engineering" in response.data
+
+
+def test_duplicate_course(client):
+    data = {"name": "Software Engineering", "code": "CSCI313"}
+
+    client.post("/courses/add", data=data)
+
+    response = client.post(
+        "/courses/add", data=data, follow_redirects=True
+    )
+
+    assert b"Course code already exists." in response.data
+
+
+def test_edit_course(client):
+    client.post("/courses/add", data={
+        "name": "Software Engineering",
+        "code": "CSCI313"
+    })
+
+    response = client.post("/courses/1/edit", data={
+        "name": "Advanced Software Engineering",
+        "code": "CSCI313"
+    }, follow_redirects=True)
+
+    assert b"Course updated successfully." in response.data
+    assert b"Advanced Software Engineering" in response.data
+
+
+def test_delete_course(client, app):
+    client.post("/courses/add", data={
+        "name": "Database Systems",
+        "code": "DB101"
+    })
+
+    response = client.post(
+        "/courses/1/delete", follow_redirects=True
+    )
+
+    assert b"Course deleted successfully." in response.data
+
+    with app.app_context():
+        assert get_db().execute(
+            "SELECT COUNT(*) FROM courses"
+        ).fetchone()[0] == 0
+
+
+def test_login_required(app):
+    client = app.test_client()
+    response = client.get("/courses/")
+
+    assert response.status_code == 302
+    assert "/login" in response.headers["Location"]
+
+
+def test_course_ownership(client, app):
+    with app.app_context():
+        db = get_db()
+        db.execute(
+            "INSERT INTO users VALUES "
+            "(2, 'Other Student', 'other@example.com', 'test')"
+        )
+        db.execute(
+            "INSERT INTO courses VALUES "
+            "(10, 2, 'Private Course', 'PRIVATE101')"
+        )
+        db.commit()
+
+    assert b"Private Course" not in client.get("/courses/").data
+
+    client.post("/courses/10/edit", data={
+        "name": "Changed",
+        "code": "CHANGED"
+    })
+    client.post("/courses/10/delete")
+
+    with app.app_context():
+        course = get_db().execute(
+            "SELECT * FROM courses WHERE id = 10"
+        ).fetchone()
+
+        assert course is not None
+        assert course["name"] == "Private Course"

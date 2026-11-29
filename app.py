@@ -6,7 +6,7 @@ from flask_wtf.csrf import CSRFProtect
 import db
 import auth
 import assignments
-
+import courses
 
 def create_app(test_config=None):
     app = Flask(__name__, instance_relative_config=True)
@@ -28,6 +28,7 @@ def create_app(test_config=None):
     # Each member will register their own blueprint here through a PR.
     # To minimize conflicts, register blueprints one at a time after review.
     app.register_blueprint(assignments.bp)
+    app.register_blueprint(courses.bp)
     with app.app_context():
         db.init_db()
     return app

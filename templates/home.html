@@ -8,7 +8,14 @@
 </section>
 <div class="grid">
   <article><h2>Accounts</h2><p>Register, sign in and manage your session.</p></article>
-  <article><h2>Courses</h2><p>Planned: manage your subjects.</p></article>
-  <article><h2>Assignments</h2><p>Track deadlines and completion.</p>{% if g.user %}<a class="button" href="{{ url_for('assignments.index') }}">Open assignments</a>{% endif %}</article>
+<article>
+    <h2>Courses</h2>
+    <p>Manage your academic courses.</p>
+    {% if g.user %}
+        <a class="button" href="{{ url_for('courses.index') }}">
+            Open Courses
+        </a>
+    {% endif %}
+</article>  <article><h2>Assignments</h2><p>Track deadlines and completion.</p>{% if g.user %}<a class="button" href="{{ url_for('assignments.index') }}">Open assignments</a>{% endif %}</article>
 </div>
 {% endblock %}
