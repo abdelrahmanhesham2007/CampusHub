@@ -1,0 +1,74 @@
+from functools import wraps
+import sqlite3
+from flask import Blueprint, flash, g, redirect, render_template, request, session, url_for
+from werkzeug.security import check_password_hash, generate_password_hash
+from db import get_db
+
+bp = Blueprint('auth', __name__)
+
+
+@bp.before_app_request
+def load_user():
+    user_id = session.get('user_id')
+    g.user = None if user_id is None else get_db().execute(
+        'SELECT id, name, email FROM users WHERE id = ?', (user_id,)
+    ).fetchone()
+    if user_id is not None and g.user is None:
+        session.clear()
+
+
+def login_required(view):
+    @wraps(view)
+    def wrapped(*args, **kwargs):
+        if g.user is None:
+            return redirect(url_for('auth.login'))
+        return view(*args, **kwargs)
+    return wrapped
+
+
+@bp.route('/register', methods=['GET', 'POST'])
+def register():
+    if g.user is not None:
+        return redirect(url_for('home'))
+    if request.method == 'POST':
+        name = request.form.get('name', '').strip()
+        email = request.form.get('email', '').strip().lower()
+        password = request.form.get('password', '')
+        if not name or len(name) > 100 or '@' not in email or not all(email.split('@', 1)) or email.count('@') != 1 or any(c.isspace() for c in email) or len(email) > 254 or not 8 <= len(password) <= 128:
+            flash('Enter a valid name, email and password (8–128 characters).')
+        else:
+            conn = get_db()
+            try:
+                conn.execute('INSERT INTO users(name, email, password_hash) VALUES (?, ?, ?)',
+                             (name, email, generate_password_hash(password)))
+                conn.commit()
+            except sqlite3.IntegrityError:
+                conn.rollback()
+                flash('An account with this email already exists.')
+            else:
+                flash('Account created. Please sign in.')
+                return redirect(url_for('auth.login'))
+    return render_template('register.html')
+
+
+@bp.route('/login', methods=['GET', 'POST'])
+def login():
+    if g.user is not None:
+        return redirect(url_for('home'))
+    if request.method == 'POST':
+        email = request.form.get('email', '').strip().lower()
+        password = request.form.get('password', '')
+        user = get_db().execute('SELECT * FROM users WHERE email = ?', (email,)).fetchone()
+        if user is not None and len(password) <= 128 and check_password_hash(user['password_hash'], password):
+            session.clear()
+            session['user_id'] = user['id']
+            return redirect(url_for('home'))
+        flash('Invalid email or password.')
+    return render_template('login.html')
+
+
+@bp.post('/logout')
+@login_required
+def logout():
+    session.clear()
+    return redirect(url_for('home'))

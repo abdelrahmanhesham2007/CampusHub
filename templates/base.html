@@ -7,7 +7,11 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
-<header><nav><a class="brand" href="{{ url_for('home') }}">CampusHub</a><span>Student workspace</span></nav></header>
+<header><nav><a class="brand" href="{{ url_for('home') }}">CampusHub</a><div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+  {% if g.user %}<span>{{ g.user['name'] }}</span>
+  <form method="post" action="{{ url_for('auth.logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit">Log out</button></form>
+  {% else %}<a class="button" href="{{ url_for('auth.login') }}">Sign in</a><a class="button" href="{{ url_for('auth.register') }}">Register</a>{% endif %}
+  </div></nav></header>
 <main>
   {% for message in get_flashed_messages() %}<p class="notice">{{ message }}</p>{% endfor %}
   {% block content %}{% endblock %}

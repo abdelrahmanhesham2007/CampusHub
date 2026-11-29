@@ -1,0 +1,52 @@
+import re
+import pytest
+from app import create_app
+from db import get_db
+from werkzeug.security import check_password_hash
+
+
+@pytest.fixture
+def app(tmp_path):
+    return create_app({'TESTING': True, 'DATABASE': str(tmp_path / 'auth.sqlite3'), 'SECRET_KEY': 'test-only'})
+
+
+def post(client, path, data):
+    page = client.get(path if path != '/logout' else '/')
+    token = re.search(r'name="csrf_token" value="([^"]+)"', page.get_data(as_text=True)).group(1)
+    return client.post(path, data={**data, 'csrf_token': token})
+
+
+def register(client):
+    return post(client, '/register', {'name': 'Demo Student', 'email': 'student@example.com', 'password': 'password123'})
+
+
+def test_register_and_duplicate(app):
+    client = app.test_client()
+    assert register(client).status_code == 302
+    with app.app_context():
+        user = get_db().execute('SELECT * FROM users').fetchone()
+        assert user['password_hash'] != 'password123'
+        assert check_password_hash(user['password_hash'], 'password123')
+    assert b'already exists' in register(client).data
+
+
+def test_login_and_logout(app):
+    client = app.test_client()
+    register(client)
+    assert b'Invalid email or password' in post(client, '/login', {'email': 'student@example.com', 'password': 'wrong'}).data
+    assert post(client, '/login', {'email': 'student@example.com', 'password': 'password123'}).status_code == 302
+    with client.session_transaction() as session:
+        assert session['user_id'] == 1
+    assert b'Welcome, Demo Student!' in client.get('/').data
+    assert post(client, '/logout', {}).status_code == 302
+    with client.session_transaction() as session:
+        assert 'user_id' not in session
+
+
+def test_validation_and_csrf(app):
+    client = app.test_client()
+    assert client.post('/register', data={}).status_code == 400
+    response = post(client, '/register', {'name': '', 'email': 'bad', 'password': 'short'})
+    assert b'Enter a valid' in response.data
+    with app.app_context():
+        assert get_db().execute('SELECT COUNT(*) FROM users').fetchone()[0] == 0

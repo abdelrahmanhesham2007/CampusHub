@@ -4,10 +4,10 @@
   <p class="eyebrow">CSCI313 · Phase 1</p>
   <h1>Your semester, organized.</h1>
   <p>CampusHub is a student academic management system.</p>
-  <p class="notice">Development starter — features are not implemented yet.</p>
+  <p class="notice">{% if g.user %}Welcome, {{ g.user['name'] }}!{% else %}Create an account or sign in to get started.{% endif %}</p>
 </section>
 <div class="grid">
-  <article><h2>Accounts</h2><p>Planned: registration and login.</p></article>
+  <article><h2>Accounts</h2><p>Register, sign in and manage your session.</p></article>
   <article><h2>Courses</h2><p>Planned: manage your subjects.</p></article>
   <article><h2>Assignments</h2><p>Planned: track deadlines and completion.</p></article>
 </div>

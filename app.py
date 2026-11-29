@@ -4,6 +4,7 @@ from pathlib import Path
 from flask import Flask, render_template
 from flask_wtf.csrf import CSRFProtect
 import db
+import auth
 
 
 def create_app(test_config=None):
@@ -17,6 +18,7 @@ def create_app(test_config=None):
     Path(app.instance_path).mkdir(parents=True, exist_ok=True)
     db.init_app(app)
     CSRFProtect(app)
+    app.register_blueprint(auth.bp)
 
     @app.get('/')
     def home():
