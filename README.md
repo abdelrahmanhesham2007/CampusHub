@@ -1,2 +1,124 @@
 # CampusHub
-A student academic management system developed as part of the CSCI313 Software Engineering course at Nile University.
+
+A student academic management system developed for the
+CSCI313 Software Engineering course at Nile University.
+
+## Project Overview
+
+CampusHub helps university students organize their courses,
+manage assignments, and track academic deadlines.
+
+## Team Members
+
+| Member | Responsibility |
+|---|---|
+| Abdelrahman Hesham | Project Setup, Authentication and Bug Fixes |
+| Ahmed Hatem | Course Management |
+| Yousef Khattab | Assignment Management |
+
+## Implemented Features
+
+### Authentication
+- User registration.
+- Login and logout.
+- Password hashing.
+- Session management.
+
+### Course Management
+- Add, view, edit and delete courses.
+- Duplicate course code prevention.
+- Course ownership protection.
+
+### Assignment Management
+- Add, view, edit and delete assignments.
+- Associate assignments with courses.
+- Track deadlines.
+- Mark assignments as Pending or Completed.
+
+## Technology Stack
+
+- Python
+- Flask
+- HTML and CSS
+- SQLite
+- Flask-WTF
+- Pytest
+- Git and GitHub
+- GitHub Actions
+
+## Installation
+
+Clone the repository:
+
+```bash
+git clone https://github.com/abdelrahmanhesham2007/CampusHub.git
+cd CampusHub
+```
+
+### Windows
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe app.py
+```
+
+Open http://127.0.0.1:5000
+
+### macOS
+
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python -m flask --app app:create_app run --host localhost --port 5001
+```
+
+Open http://localhost:5001
+
+## Automated Testing
+
+Windows:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -v
+```
+
+macOS:
+
+```bash
+.venv/bin/python -m pytest -v
+```
+
+Latest recorded local test results:
+
+| Module | Passed Tests |
+|---|---:|
+| Base Application | 2 |
+| Authentication | 3 |
+| Course Management | 6 |
+| Assignment Management | 9 |
+| Bug Fix Regression | 2 |
+| Total | 22 |
+
+All 22 tests passed in the latest recorded local run.
+
+## GitHub Workflow
+
+- GitHub Issues for task management.
+- GitHub Projects for progress tracking.
+- Dedicated feature and bugfix branches.
+- Meaningful individual commits.
+- Pull requests and peer code reviews.
+- Automated testing through GitHub Actions.
+
+## Project Links
+
+- [Project Board](https://github.com/users/abdelrahmanhesham2007/projects/1/views/1)
+- [Issues](https://github.com/abdelrahmanhesham2007/CampusHub/issues)
+- [Pull Requests](https://github.com/abdelrahmanhesham2007/CampusHub/pulls)
+- [GitHub Actions](https://github.com/abdelrahmanhesham2007/CampusHub/actions)
+
+## Project Status
+
+Phase 1 core functionality is implemented and locally tested.
+Live deployment and additional features are reserved for Phase 2.

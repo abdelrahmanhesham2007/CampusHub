@@ -1,29 +1,103 @@
-# Phase 1 implementation plan
+# CampusHub - Phase 1 Documentation
 
-Scope: student accounts, personal courses, and assignments with due dates and completion status. Python/Flask, server-rendered HTML/CSS, SQLite via sqlite3, Flask-WTF for CSRF protection, pytest and GitHub Actions. No GPA calculator, exam calendar or deployment in this starter. Confirm the division with the team. All features are planned, not implemented.
+## 1. Project Scope
 
-## Shared rules
-- Use parameterized SQL (`?` placeholders) with `db.get_db()`; commit after changes.
-- Use `session['user_id']` for the signed-in user's ID. Require login on all private routes. Never trust a user ID passed by a form.
-- Every course query must be scoped by `user_id`. Every assignment query must join courses and check the owner's ID, including writes.
-- Use POST for changes, include `<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">` in all POST forms, and redirect after successful writes.
-- Validate required fields; validate date with `date.fromisoformat`; accept only Pending/Completed statuses. Handle duplicate email/course codes. Deleting a course deletes its assignments; explicitly warn the user before confirming deletion.
-- Do not commit credentials, the database, virtual environments or real student data. The development secret is random per run, so sessions reset on restart. Set a persistent environment SECRET_KEY before deployment.
-- Each member implements, tests and commits their own work. Review each PR before merging; use a separate fix branch for actual discovered bugs.
+CampusHub is a web-based academic management system
+that allows students to manage personal courses,
+assignments and deadlines.
 
-## Proposed feature owners and interfaces
+## 2. Technical Decisions
 
-### Abdelrahman Hesham — Authentication
-Branch: `feature/authentication`. Create `auth.py` with Blueprint `auth` and routes `/register`, `/login`, `/logout` (POST). Use Werkzeug `generate_password_hash` and `check_password_hash`, clear session on login/logout, and set `session['user_id']` on login. Create forms, add navigation, and implement a `login_required` decorator in `auth.py` for private routes (check user_id and existence of user). Register blueprint in `create_app`. Test valid registration, duplicate email, invalid login, logout and blocked anonymous access. Coordinate the auth interface with teammates.
+- Python as the programming language.
+- Flask as a lightweight web framework.
+- SQLite for simple local database management.
+- HTML and CSS for the user interface.
+- Flask-WTF for CSRF protection.
+- Pytest for automated testing.
+- GitHub Actions for continuous integration.
 
-### Ahmed Hatem — Course management
-Branch: `feature/course-management`. Create `courses.py`, Blueprint `courses`, and routes `/courses` (GET), `/courses/add` (GET/POST), `/courses/<int:id>/edit` (GET/POST), `/courses/<int:id>/delete` (POST). Use the shared auth decorator; query only the current user's courses. Add templates and tests for CRUD, empty names, duplicate course codes and forbidden access by another account. Register blueprint and add navigation.
+These technologies were selected to keep the
+application simple and maintainable.
 
-### Yousef Khattab — Assignment management
-Branch: `feature/assignment-management`. Create `assignments.py`, Blueprint `assignments`, and routes `/assignments` (GET), `/assignments/add` (GET/POST), `/assignments/<int:id>/edit` (GET/POST), `/assignments/<int:id>/delete` (POST). Show only the current user's courses in forms. Check ownership on the server before reads and writes. Validate dates and status. Add templates, navigation and tests for CRUD and access control. Register blueprint. If time allows, show course and assignment counts on the home page for logged-in students.
+## 3. System Architecture
 
-## Running locally (Windows PowerShell)
-From the repository root: `python -m venv .venv`, then `.\.venv\Scripts\python.exe -m pip install -r requirements.txt`, then `.\.venv\Scripts\python.exe app.py`. Open http://127.0.0.1:5000. Run tests with `.\.venv\Scripts\python.exe -m pytest -q`.
+The application uses a modular architecture.
 
-## Demo acceptance
-Create a student account, log in, add a course, add an assignment, mark it completed, log out and log in again. Verify data persists and a second account cannot access the first account's data. Inspect the actual PRs, reviews, contributions and CI result. Starter tests alone do not establish that these features work.
+- app.py: Application initialization.
+- auth.py: Authentication and session management.
+- courses.py: Course management.
+- assignments.py: Assignment management.
+- db.py: Database connection and initialization.
+- schema.sql: Database structure.
+- templates/: HTML user interfaces.
+- static/: CSS styling.
+- tests/: Automated tests.
+
+## 4. Database Design
+
+The database contains three main tables:
+
+- users
+- courses
+- assignments
+
+A user can own multiple courses.
+A course can contain multiple assignments.
+
+## 5. Team Responsibilities
+
+- Abdelrahman Hesham: Project setup, authentication
+  and assignment validation bug fix.
+- Ahmed Hatem: Course management.
+- Yousef Khattab: Assignment management.
+
+## 6. Branching Strategy
+
+- main
+- feature/project-setup
+- feature/authentication
+- feature/course-management
+- feature/assignment-management
+- bugfix/assignment-validation
+
+Changes are integrated through pull requests
+and peer code reviews.
+
+## 7. Testing
+
+The latest recorded local test run passed all
+22 automated tests.
+
+Testing covers CRUD operations, authentication,
+input validation, ownership protection, database
+constraints and regression cases.
+
+## 8. Bug Fix
+
+Malformed assignment course IDs could cause
+an invalid integer conversion.
+
+The validation was updated to compare submitted
+IDs directly against the student's available courses.
+
+Two regression test cases were added.
+
+Related Issue: #8
+Related Pull Request: #9
+
+## 9. Continuous Integration
+
+GitHub Actions automatically installs dependencies
+and runs pytest on push and pull request events.
+
+## 10. Phase 1 Status
+
+Core functionality is implemented and locally tested.
+Final documentation and submission review remain
+part of the Phase 1 completion process.
+
+## 11. Future Work
+
+Additional features, comprehensive testing,
+UML diagrams, SRS documentation and live deployment
+will be addressed in Phase 2.
