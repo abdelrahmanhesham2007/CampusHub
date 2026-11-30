@@ -29,7 +29,6 @@ def get_assignment(assignment_id):
 
 
 def read_form(courses):
-    """Validate the submitted form. Returns (data, errors)."""
     title = request.form.get('title', '').strip()
     course_id = request.form.get('course_id', '')
     due_date = request.form.get('due_date', '').strip()
@@ -38,16 +37,25 @@ def read_form(courses):
 
     if not title or len(title) > 200:
         errors.append('Title is required (max 200 characters).')
-    if not course_id.isdigit() or int(course_id) not in {c['id'] for c in courses}:
+
+    if course_id not in {str(c['id']) for c in courses}:
         errors.append('Choose one of your courses.')
+
     try:
         date.fromisoformat(due_date)
     except ValueError:
         errors.append('Enter a valid due date.')
+
     if status not in STATUSES:
         errors.append('Status must be Pending or Completed.')
 
-    data = {'title': title, 'course_id': course_id, 'due_date': due_date, 'status': status}
+    data = {
+        'title': title,
+        'course_id': course_id,
+        'due_date': due_date,
+        'status': status
+    }
+
     return data, errors
 
 

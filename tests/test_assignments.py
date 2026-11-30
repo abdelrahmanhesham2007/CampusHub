@@ -126,3 +126,13 @@ def test_csrf_required(app):
                            data={'title': 'X', 'course_id': str(course_id), 'due_date': '2026-12-10'})
     assert response.status_code == 400
     assert count_assignments(app) == 0
+    
+@pytest.mark.parametrize("invalid_id", ["\u00b2", "9" * 5000])
+def test_malformed_course_id(app, invalid_id):
+    client, _ = make_student(app, 'a@example.com')
+
+    response = add(client, invalid_id)
+
+    assert response.status_code == 200
+    assert b'Choose one of your courses' in response.data
+    assert count_assignments(app) == 0
