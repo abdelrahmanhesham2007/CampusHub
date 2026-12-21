@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% block title %}Profile | CampusHub{% endblock %}
+{% block content %}
+<section class="panel" style="max-width:520px;margin:auto">
+  <h1>My profile</h1>
+  <p>{{ g.user.email }} · {{ g.user.role }}</p>
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label for="name">Display name</label>
+    <input id="name" name="name" maxlength="100" autocomplete="name" required value="{{ g.user.name }}">
+    <button type="submit">Save name</button>
+  </form>
+  <p><a href="{{ url_for('auth.change_password') }}">Change password</a></p>
+  <p><a href="{{ url_for('home') }}">Back to home</a></p>
+</section>
+{% endblock %}

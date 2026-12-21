@@ -107,3 +107,46 @@ def create_admin(email, password):
     except sqlite3.IntegrityError:
         raise click.ClickException('Email already registered. Use a new address.')
     click.echo('Admin created.')
+
+
+@bp.route('/profile', methods=['GET', 'POST'])
+@login_required
+def profile():
+    if request.method == 'POST':
+        name = request.form.get('name', '').strip()
+        if not 1 <= len(name) <= 100:
+            flash('Enter a name of 1 to 100 characters.')
+        else:
+            with get_db() as db:
+                db.execute('UPDATE users SET name = ? WHERE id = ?', (name, g.user['id']))
+            flash('Display name updated.')
+            return redirect(url_for('auth.profile'))
+    return render_template('profile.html')
+
+
+@bp.route('/change-password', methods=['GET', 'POST'])
+@login_required
+def change_password():
+    if request.method == 'POST':
+        current = request.form.get('current', '')
+        new = request.form.get('new', '')
+        user_id = g.user['id']
+        db = get_db()
+        previous = db.execute('SELECT password_hash FROM users WHERE id = ?', (user_id,)).fetchone()[0]
+        if len(current) > 128 or not check_password_hash(previous, current):
+            flash('Current password is incorrect.')
+        elif not 8 <= len(new) <= 128 or new == current:
+            flash('Choose a different password of 8 to 128 characters.')
+        elif new != request.form.get('confirm'):
+            flash('Passwords do not match.')
+        else:
+            with db:
+                updated = db.execute(
+                    'UPDATE users SET password_hash = ? WHERE id = ? AND password_hash = ?',
+                    (generate_password_hash(new), user_id, previous))
+            if updated.rowcount:
+                session.clear()
+                flash('Password changed. Please sign in again.')
+                return redirect(url_for('auth.login'))
+            flash('Password changed elsewhere. Try again.')
+    return render_template('change_password.html')
