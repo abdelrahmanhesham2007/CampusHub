@@ -1,5 +1,5 @@
 import sqlite3
-from flask import Blueprint, g, render_template, request, redirect, url_for, flash
+from flask import abort, Blueprint, g, render_template, request, redirect, url_for, flash
 from auth import admin_required, login_required
 from db import get_db
 
@@ -97,3 +97,67 @@ def delete(course_id):
         flash("Course not found.")
 
     return redirect(url_for("courses.index"))
+
+
+@bp.get("/available")
+@login_required
+def available():
+    if g.user["role"] != "student":
+        abort(403)
+    courses = get_db().execute("""
+        SELECT c.id, c.code, c.name, r.student_id IS NOT NULL AS pending
+        FROM courses c JOIN users owner ON owner.id = c.user_id
+        LEFT JOIN enrollment_requests r ON r.course_id = c.id AND r.student_id = ?
+        WHERE owner.role = 'admin' AND NOT EXISTS (
+            SELECT 1 FROM enrollments WHERE course_id = c.id AND student_id = ?
+        ) ORDER BY c.code, c.name
+    """, (g.user["id"], g.user["id"])).fetchall()
+    return render_template("available.html", courses=courses)
+
+
+@bp.post("/<int:course_id>/request")
+@login_required
+def request_enrollment(course_id):
+    if g.user["role"] != "student":
+        abort(403)
+    student_id = g.user["id"]
+    with get_db() as db:
+        result = db.execute("""
+            INSERT OR IGNORE INTO enrollment_requests(student_id, course_id)
+            SELECT ?, c.id FROM courses c JOIN users owner ON owner.id = c.user_id
+            WHERE c.id = ? AND owner.role = 'admin' AND NOT EXISTS (
+                SELECT 1 FROM enrollments WHERE student_id = ? AND course_id = c.id
+            )
+        """, (student_id, course_id, student_id))
+        if not result.rowcount:
+            abort(409)
+    flash("Request sent. Waiting for admin approval.")
+    return redirect(url_for("courses.available"))
+
+
+@bp.get("/requests")
+@admin_required
+def requests():
+    pending = get_db().execute("""
+        SELECT r.course_id, r.student_id, c.code, c.name AS course_name, u.name, u.email
+        FROM enrollment_requests r JOIN courses c ON c.id = r.course_id
+        JOIN users u ON u.id = r.student_id
+        WHERE c.user_id = ? ORDER BY c.code, u.name
+    """, (g.user["id"],)).fetchall()
+    return render_template("requests.html", pending=pending)
+
+
+@bp.post("/<int:course_id>/approve/<int:student_id>")
+@admin_required
+def approve(course_id, student_id):
+    with get_db() as db:
+        result = db.execute("""
+            DELETE FROM enrollment_requests WHERE student_id = ? AND course_id = ?
+            AND course_id IN (SELECT id FROM courses WHERE user_id = ?)
+        """, (student_id, course_id, g.user["id"]))
+        if not result.rowcount:
+            abort(404)
+        db.execute("INSERT INTO enrollments(student_id, course_id) VALUES (?, ?)",
+                   (student_id, course_id))
+    flash("Enrollment approved.")
+    return redirect(url_for("courses.requests"))

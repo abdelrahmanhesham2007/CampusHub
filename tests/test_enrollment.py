@@ -1,0 +1,85 @@
+import re
+import pytest
+from app import create_app
+from db import get_db
+
+
+def submit(client, path, **data):
+    page = client.get('/')
+    token = re.search(rb'name="csrf_token" value="([^"]+)"', page.data)[1].decode()
+    return client.post(path, data={**data, 'csrf_token': token})
+
+
+@pytest.fixture
+def setup(tmp_path):
+    app = create_app(dict(TESTING=True, DATABASE=str(tmp_path / 'demo.db')))
+    admin = app.test_client()
+    result = app.test_cli_runner().invoke(
+        args=['auth', 'create-admin', 'admin@example.org'],
+        input='password123\npassword123\n')
+    assert result.exit_code == 0
+    assert admin.post('/login', data={
+        'email': 'admin@example.org', 'password': 'password123',
+        'csrf_token': re.search(rb'name="csrf_token" value="([^"]+)"',
+                                admin.get('/login').data)[1].decode()
+    }).status_code == 302
+    assert submit(admin, '/courses/add', name='Databases', code='DB101').status_code == 302
+    assert submit(admin, '/assignments/new', course_id='1', title='SQL Lab',
+                  due_date='2027-01-01').status_code == 302
+    student = app.test_client()
+    token = re.search(rb'name="csrf_token" value="([^"]+)"', student.get('/register').data)
+    assert student.post('/register', data=dict(
+        csrf_token=token[1].decode(), name='Sam', email='sam@example.org',
+        password='password123')).status_code == 302
+    return app, admin, student
+
+
+def test_enrollment_lifecycle(setup):
+    app, admin, student = setup
+    assert b'Browse courses' in student.get('/courses/').data
+    assert b'Databases' in student.get('/courses/available').data
+    assert student.post('/courses/1/request').status_code == 400
+    assert submit(student, '/courses/1/request', student_id='1').status_code == 302
+    assert submit(student, '/courses/1/request').status_code == 409
+    assert b'Pending approval' in student.get('/courses/available').data
+    assert b'Databases' not in student.get('/courses/').data
+    assert b'SQL Lab' not in student.get('/assignments/').data
+    assert submit(student, '/assignments/1/toggle').status_code == 404
+    assert student.get('/courses/requests').status_code == 403
+    assert submit(student, '/courses/1/approve/2').status_code == 403
+    assert b'sam@example.org' in admin.get('/courses/requests').data
+    assert admin.post('/courses/1/approve/2').status_code == 400
+    assert submit(admin, '/courses/1/approve/2').status_code == 302
+    assert submit(admin, '/courses/1/approve/2').status_code == 404
+    assert b'No pending requests' in admin.get('/courses/requests').data
+    assert b'Databases' in student.get('/courses/').data
+    assert b'Databases' not in student.get('/courses/available').data
+    assert submit(student, '/courses/1/request').status_code == 409
+    assert b'SQL Lab' in student.get('/assignments/').data
+    assert submit(student, '/assignments/1/toggle').status_code == 302
+    assert b'Completed' in student.get('/assignments/').data
+    submit(admin, '/courses/1/delete')
+    with app.app_context():
+        for table in ('completions', 'assignments', 'enrollments'):
+            assert not get_db().execute('SELECT * FROM ' + table).fetchall()
+
+
+def test_only_course_admin_can_approve(setup):
+    app, admin, student = setup
+    assert submit(admin, '/courses/1/approve/2').status_code == 404
+    submit(student, '/courses/1/request')
+    with app.app_context():
+        with get_db() as db:
+            db.execute("INSERT INTO users VALUES(3,'Other','other@example.org','hash','admin')")
+            db.execute("INSERT INTO courses VALUES(2,2,'Legacy','OLD')")
+    other = app.test_client()
+    with other.session_transaction() as session:
+        session['user_id'] = 3
+    assert b'sam@example.org' not in other.get('/courses/requests').data
+    assert submit(other, '/courses/1/approve/2').status_code == 404
+    assert b'sam@example.org' in admin.get('/courses/requests').data
+    assert b'Legacy' not in student.get('/courses/available').data
+    assert submit(student, '/courses/2/request').status_code == 409
+    submit(admin, '/courses/1/delete')
+    with app.app_context():
+        assert not get_db().execute('SELECT * FROM enrollment_requests').fetchall()

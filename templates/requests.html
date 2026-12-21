@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% block title %}Enrollment requests | CampusHub{% endblock %}
+{% block content %}
+<section class="panel">
+  <h1>Enrollment requests</h1>
+  {% for item in pending %}
+    <article>
+      <h2>{{ item.code }} · {{ item.course_name }}</h2>
+      <p>{{ item.name }} ({{ item.email }})</p>
+      <form method="post" action="{{ url_for('courses.approve', course_id=item.course_id, student_id=item.student_id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit">Approve</button>
+      </form>
+    </article>
+  {% else %}
+    <p>No pending requests.</p>
+  {% endfor %}
+  <a href="{{ url_for('courses.index') }}">My Courses</a>
+</section>
+{% endblock %}
