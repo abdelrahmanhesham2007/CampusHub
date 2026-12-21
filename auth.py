@@ -44,15 +44,17 @@ def register():
         else:
             conn = get_db()
             try:
-                conn.execute('INSERT INTO users(name, email, password_hash) VALUES (?, ?, ?)',
-                             (name, email, generate_password_hash(password)))
+                cursor = conn.execute(
+                    'INSERT INTO users(name, email, password_hash) VALUES (?, ?, ?)',
+                    (name, email, generate_password_hash(password)),
+                )
                 conn.commit()
             except sqlite3.IntegrityError:
                 conn.rollback()
                 flash('An account with this email already exists.')
             else:
-                flash('Account created. Please sign in.')
-                return redirect(url_for('auth.login'))
+                start_session(cursor.lastrowid)
+                return redirect(url_for('home'))
     return render_template('register.html')
 
 
