@@ -1,6 +1,6 @@
 import sqlite3
 from flask import Blueprint, g, render_template, request, redirect, url_for, flash
-from auth import login_required
+from auth import admin_required, login_required
 from db import get_db
 
 bp = Blueprint("courses", __name__, url_prefix="/courses")
@@ -9,11 +9,12 @@ bp = Blueprint("courses", __name__, url_prefix="/courses")
 @bp.get("/")
 @login_required
 def index():
-    courses = get_db().execute(
-        "SELECT * FROM courses WHERE user_id = ?",
-        (g.user["id"],)
-    ).fetchall()
-
+    if g.user['role'] == 'admin':
+        query = "SELECT * FROM courses WHERE user_id = ? ORDER BY code"
+    else:
+        query = ("SELECT c.* FROM courses c JOIN enrollments e ON e.course_id = c.id "
+                 "WHERE e.student_id = ? ORDER BY c.code")
+    courses = get_db().execute(query, (g.user['id'],)).fetchall()
     return render_template("courses.html", courses=courses)
 
 

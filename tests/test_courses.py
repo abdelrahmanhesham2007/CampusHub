@@ -18,6 +18,7 @@ def app(tmp_path):
             "INSERT INTO users (id, name, email, password_hash) "
             "VALUES (1, 'Test Student', 'test@example.com', 'test')"
         )
+        db.execute("UPDATE users SET role = 'admin' WHERE id = 1")
         db.commit()
 
     return app
