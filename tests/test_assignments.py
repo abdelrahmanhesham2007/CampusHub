@@ -183,3 +183,22 @@ def test_filter_is_personal(app):
     assert b'No matching' in b.get('/assignments/?status=Completed').data
     assert b'Finished lab' in a.get('/assignments/?status=unknown').data
     assert b'Assignment status' not in admin.get('/assignments/').data
+
+
+def test_overdue_excludes_today_and_completed_work(app):
+    from datetime import datetime, timedelta
+    from zoneinfo import ZoneInfo
+    today = datetime.now(ZoneInfo('Africa/Cairo')).date()
+    admin, course = make_admin(app, 'admin@example.org')
+    add(admin, course, 'Late lab', (today - timedelta(days=1)).isoformat())
+    add(admin, course, 'Today lab', today.isoformat())
+    add(admin, course, 'Future lab', (today + timedelta(days=1)).isoformat())
+    path = '/assignments/overdue'
+    assert admin.get(path).status_code == 403
+    assert app.test_client().get(path).location == '/login'
+    assert b'Late lab' not in student(app, 'outside@example.org').get(path).data
+    reader = student(app, 'reader@example.org', course)
+    page = reader.get(path).data
+    assert b'Late lab' in page and b'Today lab' not in page and b'Future lab' not in page
+    post(reader, '/assignments/1/toggle', {})
+    assert b'No overdue assignments' in reader.get(path).data
