@@ -26,7 +26,7 @@ manage assignments, and track academic deadlines.
 - Session management.
 
 ### Course Management
-- Add, view, edit and delete courses.
+- Admins add courses on a separate page and manage their own courses. Students have read-only access to enrolled courses.
 - Duplicate course code prevention.
 - Course ownership protection.
 

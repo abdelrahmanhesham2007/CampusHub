@@ -1,6 +1,6 @@
 import sqlite3
 from flask import Blueprint, g, render_template, request, redirect, url_for, flash
-from auth import login_required
+from auth import admin_required, login_required
 from db import get_db
 
 bp = Blueprint("courses", __name__, url_prefix="/courses")
@@ -9,17 +9,20 @@ bp = Blueprint("courses", __name__, url_prefix="/courses")
 @bp.get("/")
 @login_required
 def index():
-    courses = get_db().execute(
-        "SELECT * FROM courses WHERE user_id = ?",
-        (g.user["id"],)
-    ).fetchall()
-
+    if g.user['role'] == 'admin':
+        query = "SELECT * FROM courses WHERE user_id = ? ORDER BY code"
+    else:
+        query = ("SELECT c.* FROM courses c JOIN enrollments e ON e.course_id = c.id "
+                 "WHERE e.student_id = ? ORDER BY c.code")
+    courses = get_db().execute(query, (g.user['id'],)).fetchall()
     return render_template("courses.html", courses=courses)
 
 
-@bp.post("/add")
-@login_required
+@bp.route("/add", methods=["GET", "POST"])
+@admin_required
 def add():
+    if request.method == "GET":
+        return render_template("add_course.html")
     name = request.form.get("name", "").strip()
     code = request.form.get("code", "").strip().upper()
 
@@ -45,7 +48,7 @@ def add():
 
 
 @bp.post("/<int:course_id>/edit")
-@login_required
+@admin_required
 def edit(course_id):
     name = request.form.get("name", "").strip()
     code = request.form.get("code", "").strip().upper()
@@ -77,7 +80,7 @@ def edit(course_id):
 
 
 @bp.post("/<int:course_id>/delete")
-@login_required
+@admin_required
 def delete(course_id):
     db = get_db()
 
