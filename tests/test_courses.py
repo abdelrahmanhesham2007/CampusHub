@@ -145,3 +145,23 @@ def test_student_read_only_even_with_direct_requests(client, app):
     for path in ('add', '1/edit', '1/delete'):
         assert student.post('/courses/' + path, data=dict(name='X', code='X')).status_code == 403
     assert b'Algorithms' in client.get('/courses/').data
+
+
+@pytest.fixture
+def other_admin(app):
+    with app.app_context():
+        with get_db() as db:
+            db.execute("INSERT INTO users VALUES(2,'Other','other@example.org','hash','admin')")
+    other = app.test_client()
+    with other.session_transaction() as session:
+        session['user_id'] = 2
+    return other
+
+
+def test_code_unique_across_admins(client, other_admin, app):
+    client.post('/courses/add', data=dict(name='Software', code='CSCI313'))
+    response = other_admin.post('/courses/add', data=dict(name='Different', code=' csci313 '),
+                                follow_redirects=True)
+    assert b'Course code already exists.' in response.data
+    with app.app_context():
+        assert get_db().execute('SELECT COUNT(*) FROM courses').fetchone()[0] == 1
