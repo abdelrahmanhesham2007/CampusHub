@@ -18,9 +18,11 @@ def index():
     return render_template("courses.html", courses=courses)
 
 
-@bp.post("/add")
-@login_required
+@bp.route("/add", methods=["GET", "POST"])
+@admin_required
 def add():
+    if request.method == "GET":
+        return render_template("add_course.html")
     name = request.form.get("name", "").strip()
     code = request.form.get("code", "").strip().upper()
 

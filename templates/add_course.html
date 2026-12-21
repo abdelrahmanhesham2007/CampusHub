@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Add Course | CampusHub{% endblock %}
+{% block content %}
+<section class="panel">
+    <h2>Add New Course</h2>
+
+    <form method="post" action="{{ url_for('courses.add') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <label>Course Name</label>
+        <input type="text" name="name" required>
+
+        <label>Course Code</label>
+        <input type="text" name="code" required>
+
+        <button type="submit">Add Course</button>
+    </form>
+
+    <a href="{{ url_for('courses.index') }}">Back to courses</a>
+</section>
+{% endblock %}
