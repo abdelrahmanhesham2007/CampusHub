@@ -133,3 +133,15 @@ def request_enrollment(course_id):
             abort(409)
     flash("Request sent. Waiting for admin approval.")
     return redirect(url_for("courses.available"))
+
+
+@bp.get("/requests")
+@admin_required
+def requests():
+    pending = get_db().execute("""
+        SELECT r.course_id, r.student_id, c.code, c.name AS course_name, u.name, u.email
+        FROM enrollment_requests r JOIN courses c ON c.id = r.course_id
+        JOIN users u ON u.id = r.student_id
+        WHERE c.user_id = ? ORDER BY c.code, u.name
+    """, (g.user["id"],)).fetchall()
+    return render_template("requests.html", pending=pending)
