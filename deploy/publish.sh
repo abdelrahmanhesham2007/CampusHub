@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+set -euo pipefail
+: "${PA_USERNAME:?Set the PA_USERNAME Actions variable}"
+: "${PA_TOKEN:?Set the PA_TOKEN Actions secret}"
+: "${GITHUB_SHA:?Missing release revision}"
+[[ "$PA_USERNAME" =~ ^[a-zA-Z0-9_-]+$ && "$GITHUB_SHA" =~ ^[a-f0-9]{40}$ ]] || exit 2
+api="https://www.pythonanywhere.com/api/v0/user/$PA_USERNAME"
+domain="$PA_USERNAME.pythonanywhere.com"
+release="/home/$PA_USERNAME/CampusHub/releases/$GITHUB_SHA"
+upload() {
+  curl -fsS --max-time 45 -H "Authorization: Token $PA_TOKEN" \
+    -F "content=@$1" "$api/files/path$2" -o /dev/null
+}
+# Upload only tracked runtime files. Never copy databases, tests or local secrets.
+while IFS= read -r file; do
+  upload "$file" "$release/$file"
+done < <(git ls-files app.py auth.py db.py assignments.py courses.py schema.sql static templates)
+printf '%s' "$GITHUB_SHA" > "$RUNNER_TEMP/revision"
+upload "$RUNNER_TEMP/revision" "/home/$PA_USERNAME/CampusHub/current"
+curl -fsS --max-time 90 -X POST -H "Authorization: Token $PA_TOKEN" \
+  "$api/webapps/$domain/reload/" -o /dev/null
+for attempt in {1..12}; do
+  if [[ "$(curl -fsS --max-time 10 "https://$domain/revision")" == "$GITHUB_SHA" ]] &&
+     curl -fsS --max-time 10 "https://$domain/" | grep -q CampusHub; then
+    echo "Verified https://$domain/ at $GITHUB_SHA"
+    exit 0
+  fi
+  sleep 5
+done
+echo "Release verification failed. See docs/Deployment.md." >&2
+exit 1
