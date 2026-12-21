@@ -211,3 +211,12 @@ def test_search_name_code_and_reset(client, other_admin):
     assert b'No matching courses' in client.get('/courses/?q=%25').data
     assert b'Databases' in client.get('/courses/?q=').data
     assert b'Software Engineering' not in other_admin.get('/courses/?q=CSCI').data
+
+
+def test_sort_with_search_and_unknown_order(client):
+    for name, code in [('Web course','A1'), ('data course','Z2'), ('Physics','P3')]:
+        client.post('/courses/add', data=dict(name=name, code=code))
+    for sort in ('asc', 'desc', 'invalid'):
+        page = client.get('/courses/?q=course&sort=' + sort).data
+        assert b'Physics' not in page
+        assert (page.index(b'data course') < page.index(b'Web course')) == (sort == 'asc')

@@ -21,7 +21,12 @@ def index():
         needle = term.casefold()
         courses = [c for c in courses if needle in c["name"].casefold()
                    or needle in c["code"].casefold()]
-    return render_template("courses.html", courses=courses, term=term)
+    order = request.args.get("sort", "code")
+    if order in ("asc", "desc"):
+        courses.sort(key=lambda c: c["name"].casefold(), reverse=order == "desc")
+    else:
+        order = "code"
+    return render_template("courses.html", courses=courses, term=term, order=order)
 
 
 @bp.route("/add", methods=["GET", "POST"])

@@ -16,7 +16,13 @@
     <form method="get" style="margin:24px 0">
         <label for="q">Search by course name or code</label>
         <input type="search" name="q" id="q" value="{{ term }}">
-        <button type="submit">Search</button>
+        <label for="sort">Sort by</label>
+        <select name="sort" id="sort">
+            {% for value, label in [('code','Course code'), ('asc','Name A–Z'), ('desc','Name Z–A')] %}
+            <option value="{{ value }}" {% if order == value %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+        </select>
+        <button type="submit">Apply</button>
         <a href="{{ url_for('courses.index') }}">Reset</a>
     </form>
 
