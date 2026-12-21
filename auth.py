@@ -107,3 +107,18 @@ def create_admin(email, password):
     except sqlite3.IntegrityError:
         raise click.ClickException('Email already registered. Use a new address.')
     click.echo('Admin created.')
+
+
+@bp.route('/profile', methods=['GET', 'POST'])
+@login_required
+def profile():
+    if request.method == 'POST':
+        name = request.form.get('name', '').strip()
+        if not 1 <= len(name) <= 100:
+            flash('Enter a name of 1 to 100 characters.')
+        else:
+            with get_db() as db:
+                db.execute('UPDATE users SET name = ? WHERE id = ?', (name, g.user['id']))
+            flash('Display name updated.')
+            return redirect(url_for('auth.profile'))
+    return render_template('profile.html')
