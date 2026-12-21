@@ -24,3 +24,12 @@ def test_upgrade_preserves_private_progress_once(tmp_path):
         db.commit()
         init_db()
         assert not db.execute('SELECT * FROM completions').fetchall()
+
+
+def test_signup_cannot_choose_admin(tmp_path):
+    app = create_app({'DATABASE': str(tmp_path / 'test.db'), 'TESTING': True,
+                      'WTF_CSRF_ENABLED': False})
+    client = app.test_client()
+    client.post('/register', data=dict(name='Student', email='s@example.org',
+                                       password='long-password', role='admin'))
+    assert b'Student (student)' in client.get('/').data
