@@ -123,11 +123,13 @@ def request_enrollment(course_id):
     student_id = g.user["id"]
     with get_db() as db:
         result = db.execute("""
-            INSERT OR IGNORE INTO enrollment_requests(student_id, course_id)
+            INSERT INTO enrollment_requests(student_id, course_id)
             SELECT ?, c.id FROM courses c JOIN users owner ON owner.id = c.user_id
             WHERE c.id = ? AND owner.role = 'admin' AND NOT EXISTS (
                 SELECT 1 FROM enrollments WHERE student_id = ? AND course_id = c.id
             )
+            ON CONFLICT(student_id, course_id) DO UPDATE SET status = 'pending'
+            WHERE enrollment_requests.status = 'declined'
         """, (student_id, course_id, student_id))
         if not result.rowcount:
             abort(409)

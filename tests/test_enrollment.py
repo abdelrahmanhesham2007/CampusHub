@@ -116,3 +116,16 @@ def test_decline_blocks_stale_approval(setup):
     assert b'No pending requests' in admin.get('/courses/requests').data
     assert b'Declined' in student.get('/courses/available').data
     assert b'SQL Lab' not in student.get('/assignments/').data
+
+
+def test_request_again_after_decline(setup):
+    app, admin, student = setup
+    submit(student, '/courses/1/request')
+    submit(admin, '/courses/1/decline/2')
+    assert b'Request again' in student.get('/courses/available').data
+    assert submit(student, '/courses/1/request').status_code == 302
+    assert submit(student, '/courses/1/request').status_code == 409
+    assert b'Pending approval' in student.get('/courses/available').data
+    assert b'SQL Lab' not in student.get('/assignments/').data
+    assert submit(admin, '/courses/1/approve/2').status_code == 302
+    assert b'SQL Lab' in student.get('/assignments/').data
