@@ -14,9 +14,9 @@ def get_user_courses():
 
 
 def get_assignment(assignment_id):
-    # Join through courses so a student can only ever reach their own assignments.
+    # Admin editing is scoped to courses they manage.
     assignment = get_db().execute(
-        'SELECT a.id, a.course_id, a.title, a.due_date, a.status, c.name AS course_name, c.code AS course_code '
+        'SELECT a.id, a.course_id, a.title, a.due_date, c.name AS course_name, c.code AS course_code '
         'FROM assignments a JOIN courses c ON c.id = a.course_id '
         'WHERE a.id = ? AND c.user_id = ?',
         (assignment_id, g.user['id'])
@@ -99,12 +99,12 @@ def create():
 
 
 @bp.route('/<int:assignment_id>/edit', methods=['GET', 'POST'])
-@login_required
+@admin_required
 def edit(assignment_id):
     assignment = get_assignment(assignment_id)
     courses = get_user_courses()
     form = {'title': assignment['title'], 'course_id': str(assignment['course_id']),
-            'due_date': assignment['due_date'], 'status': assignment['status']}
+            'due_date': assignment['due_date']}
     if request.method == 'POST':
         form, errors = read_form(courses)
         if errors:
@@ -113,9 +113,11 @@ def edit(assignment_id):
         else:
             conn = get_db()
             conn.execute(
-                'UPDATE assignments SET course_id = ?, title = ?, due_date = ?, status = ? WHERE id = ?',
-                (int(form['course_id']), form['title'], form['due_date'], form['status'], assignment_id)
+                'UPDATE assignments SET course_id = ?, title = ?, due_date = ? WHERE id = ?',
+                (int(form['course_id']), form['title'], form['due_date'], assignment_id)
             )
+            if int(form['course_id']) != assignment['course_id']:
+                conn.execute('DELETE FROM completions WHERE assignment_id = ?', (assignment_id,))
             conn.commit()
             flash('Assignment updated.')
             return redirect(url_for('assignments.index'))
