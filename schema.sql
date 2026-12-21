@@ -49,3 +49,14 @@ WHEN EXISTS (
 BEGIN
     SELECT RAISE(ABORT, 'Course code already exists.');
 END;
+
+CREATE TRIGGER IF NOT EXISTS courses_unique_code_update
+BEFORE UPDATE OF code ON courses
+WHEN trim(NEW.code) COLLATE NOCASE <> trim(OLD.code)
+AND EXISTS (
+    SELECT 1 FROM courses WHERE trim(code) COLLATE NOCASE = trim(NEW.code)
+    AND id <> OLD.id
+)
+BEGIN
+    SELECT RAISE(ABORT, 'Course code already exists.');
+END;

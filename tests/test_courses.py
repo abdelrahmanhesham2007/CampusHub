@@ -165,3 +165,17 @@ def test_code_unique_across_admins(client, other_admin, app):
     assert b'Course code already exists.' in response.data
     with app.app_context():
         assert get_db().execute('SELECT COUNT(*) FROM courses').fetchone()[0] == 1
+
+
+def test_edit_cannot_take_another_admins_code(client, other_admin, app):
+    client.post('/courses/add', data=dict(name='Software', code='CSCI313'))
+    other_admin.post('/courses/add', data=dict(name='Database', code='DB101'))
+    response = other_admin.post('/courses/2/edit', data=dict(name='Changed', code='csci313'),
+                                follow_redirects=True)
+    assert b'Course code already exists.' in response.data
+    with app.app_context():
+        row = get_db().execute('SELECT name, code FROM courses WHERE id = 2').fetchone()
+        assert tuple(row) == ('Database', 'DB101')
+    response = other_admin.post('/courses/2/edit', data=dict(name='Advanced', code=' db101 '),
+                                follow_redirects=True)
+    assert b'Course updated successfully.' in response.data
