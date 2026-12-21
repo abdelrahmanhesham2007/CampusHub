@@ -16,7 +16,12 @@ def index():
                  "JOIN users owner ON owner.id = c.user_id JOIN enrollments e ON e.course_id = c.id "
                  "WHERE e.student_id = ? ORDER BY c.code")
     courses = get_db().execute(query, (g.user['id'],)).fetchall()
-    return render_template("courses.html", courses=courses)
+    term = request.args.get("q", "").strip()
+    if term:
+        needle = term.casefold()
+        courses = [c for c in courses if needle in c["name"].casefold()
+                   or needle in c["code"].casefold()]
+    return render_template("courses.html", courses=courses, term=term)
 
 
 @bp.route("/add", methods=["GET", "POST"])
