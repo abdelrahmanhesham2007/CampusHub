@@ -48,7 +48,7 @@ def add():
 
 
 @bp.post("/<int:course_id>/edit")
-@login_required
+@admin_required
 def edit(course_id):
     name = request.form.get("name", "").strip()
     code = request.form.get("code", "").strip().upper()
