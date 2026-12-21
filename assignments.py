@@ -138,7 +138,7 @@ def toggle(assignment_id):
 
 
 @bp.post('/<int:assignment_id>/delete')
-@login_required
+@admin_required
 def delete(assignment_id):
     get_assignment(assignment_id)
     conn = get_db()
