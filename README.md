@@ -27,7 +27,7 @@ manage assignments, and track academic deadlines.
 
 ### Course Management
 - Admins add courses on a separate page and manage their own courses. Students have read-only access to enrolled courses.
-- Duplicate course code prevention.
+- New course codes must be unique across all owners, including private legacy courses. Adding or editing a course ignores case and surrounding spaces. Existing duplicates are preserved until renamed.
 - Course ownership protection.
 
 ### Assignment Management
@@ -96,14 +96,14 @@ Latest recorded local test results:
 |---|---:|
 | Base Application | 2 |
 | Authentication | 4 |
-| Course Management | 7 |
+| Course Management | 10 |
 | Assignment Management | 10 |
 | Bug Fix Regression | 2 |
 | Roles and migration | 3 |
 | Enrollment | 2 |
-| Total | 30 |
+| Total | 33 |
 
-All 30 tests passed in the latest recorded local run.
+All 33 tests passed in the latest recorded local run.
 
 ## GitHub Workflow
 
@@ -149,3 +149,9 @@ Each administrator manages only courses they created. A request grants no access
 until the course owner approves it. Student-created Phase 1 records remain
 private and read-only. The legacy assignments.status column is retained for
 upgrade compatibility. Current progress comes from completions.
+
+### Request decisions
+
+Students can cancel a pending request under Browse courses. The course admin can
+approve or decline it under Enrollment requests. Declined students see the decision
+and can select Request again. Only approval unlocks assignments.

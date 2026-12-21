@@ -31,6 +31,11 @@ def init_db():
             db.execute("INSERT INTO completions SELECT c.user_id, a.id FROM assignments a "
                        "JOIN courses c ON c.id = a.course_id WHERE a.status = 'Completed'")
 
+        columns = db.execute("PRAGMA table_info(enrollment_requests)")
+        if 'status' not in {row['name'] for row in columns}:
+            db.execute("ALTER TABLE enrollment_requests ADD COLUMN status TEXT NOT NULL "
+                       "DEFAULT 'pending' CHECK(status IN ('pending', 'declined'))")
+
 
 def init_app(app):
     app.teardown_appcontext(close_db)

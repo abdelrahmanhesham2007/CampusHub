@@ -15,7 +15,7 @@ def post(client, path, data, token_page='/'):
     return client.post(path, data={**data, 'csrf_token': token})
 
 
-def make_admin(app, email):
+def make_admin(app, email, code='CSCI313'):
     """Create an admin, then give them one course. Returns (client, course_id)."""
     client = app.test_client()
     post(client, '/register', {'name': 'Student', 'email': email, 'password': 'password123'}, '/register')
@@ -24,7 +24,7 @@ def make_admin(app, email):
         user_id = conn.execute('SELECT id FROM users WHERE email = ?', (email,)).fetchone()['id']
         conn.execute("UPDATE users SET role = 'admin' WHERE id = ?", (user_id,))
         course_id = conn.execute('INSERT INTO courses(user_id, name, code) VALUES (?, ?, ?)',
-                                 (user_id, 'Software Engineering', 'CSCI313')).lastrowid
+                                 (user_id, 'Software Engineering', code)).lastrowid
         conn.commit()
     return client, course_id
 
@@ -126,7 +126,7 @@ def test_invalid_data_rejected(app):
 
 
 def test_cannot_use_another_admins_course(app):
-    _, other_course = make_admin(app, 'b@example.com')
+    _, other_course = make_admin(app, 'b@example.com', 'CSCI314')
     client, _ = make_admin(app, 'a@example.com')
     assert b'Choose one of your courses' in add(client, other_course).data
     assert count_assignments(app) == 0
@@ -135,7 +135,7 @@ def test_cannot_use_another_admins_course(app):
 def test_admins_cannot_access_each_others_assignments(app):
     owner, course_id = make_admin(app, 'owner@example.com')
     add(owner, course_id, title='Secret homework')
-    intruder, _ = make_admin(app, 'intruder@example.com')
+    intruder, _ = make_admin(app, 'intruder@example.com', 'CSCI314')
 
     assert 'Secret homework' not in intruder.get('/assignments/').get_data(as_text=True)
     assert intruder.get('/assignments/1/edit').status_code == 404
