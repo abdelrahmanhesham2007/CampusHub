@@ -80,7 +80,7 @@ def edit(course_id):
 
 
 @bp.post("/<int:course_id>/delete")
-@login_required
+@admin_required
 def delete(course_id):
     db = get_db()
 

@@ -125,3 +125,23 @@ def test_course_ownership(client, app):
 
         assert course is not None
         assert course["name"] == "Private Course"
+
+
+def test_student_read_only_even_with_direct_requests(client, app):
+    client.post('/courses/add', data={'name': 'Algorithms', 'code': 'CS1'})
+    assert b'Add New Course' in client.get('/courses/add').data
+    assert b'Add New Course' not in client.get('/courses/').data
+    with app.app_context():
+        with get_db() as db:
+            db.execute("INSERT INTO users VALUES(2,'Reader','r@example.org','hash','student')")
+            db.execute('INSERT INTO enrollments VALUES(2,1)')
+    student = app.test_client()
+    with student.session_transaction() as session:
+        session['user_id'] = 2
+    page = student.get('/courses/').data
+    assert b'Algorithms' in page
+    assert all(label not in page for label in (b'Add Course', b'Save Changes', b'Delete Course'))
+    assert student.get('/courses/add').status_code == 403
+    for path in ('add', '1/edit', '1/delete'):
+        assert student.post('/courses/' + path, data=dict(name='X', code='X')).status_code == 403
+    assert b'Algorithms' in client.get('/courses/').data
