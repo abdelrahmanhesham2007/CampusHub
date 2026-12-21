@@ -17,12 +17,6 @@
 </select>
 <label for="due_date">Due date</label>
 <input id="due_date" name="due_date" type="date" required value="{{ form['due_date'] }}">
-<label for="status">Status</label>
-<select id="status" name="status">
-  {% for s in statuses %}
-  <option value="{{ s }}" {% if form['status'] == s %}selected{% endif %}>{{ s }}</option>
-  {% endfor %}
-</select>
 <button type="submit">Save</button>
 </form>
 {% else %}
