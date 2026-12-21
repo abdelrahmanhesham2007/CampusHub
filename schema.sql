@@ -30,3 +30,9 @@ CREATE TABLE IF NOT EXISTS completions (
     assignment_id INTEGER NOT NULL REFERENCES assignments(id) ON DELETE CASCADE,
     PRIMARY KEY(student_id, assignment_id)
 );
+
+CREATE TABLE IF NOT EXISTS enrollment_requests (
+    student_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    course_id INTEGER NOT NULL REFERENCES courses(id) ON DELETE CASCADE,
+    PRIMARY KEY(student_id, course_id)
+);

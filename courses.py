@@ -1,5 +1,5 @@
 import sqlite3
-from flask import Blueprint, g, render_template, request, redirect, url_for, flash
+from flask import abort, Blueprint, g, render_template, request, redirect, url_for, flash
 from auth import admin_required, login_required
 from db import get_db
 
@@ -97,3 +97,19 @@ def delete(course_id):
         flash("Course not found.")
 
     return redirect(url_for("courses.index"))
+
+
+@bp.get("/available")
+@login_required
+def available():
+    if g.user["role"] != "student":
+        abort(403)
+    courses = get_db().execute("""
+        SELECT c.id, c.code, c.name, r.student_id IS NOT NULL AS pending
+        FROM courses c JOIN users owner ON owner.id = c.user_id
+        LEFT JOIN enrollment_requests r ON r.course_id = c.id AND r.student_id = ?
+        WHERE owner.role = 'admin' AND NOT EXISTS (
+            SELECT 1 FROM enrollments WHERE course_id = c.id AND student_id = ?
+        ) ORDER BY c.code, c.name
+    """, (g.user["id"], g.user["id"])).fetchall()
+    return render_template("available.html", courses=courses)

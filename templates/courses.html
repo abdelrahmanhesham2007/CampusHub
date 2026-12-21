@@ -8,6 +8,8 @@
     {% set admin = g.user.role == 'admin' %}
     {% if admin %}
         <a class="button" href="{{ url_for('courses.add') }}">Add Course</a>
+    {% else %}
+        <a class="button" href="{{ url_for('courses.available') }}">Browse courses</a>
     {% endif %}
 
     {% for course in courses %}
