@@ -7,9 +7,10 @@
   {% for course in courses %}
     <article>
       <h2>{{ course.code }} · {{ course.name }}</h2>
-      {% if course.pending %}
+      {% if course.status == 'pending' %}
         <p class="notice">Pending approval</p>
       {% else %}
+        {% if course.status == 'declined' %}<p class="notice">Declined</p>{% endif %}
         <form method="post" action="{{ url_for('courses.request_enrollment', course_id=course.id) }}">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <button type="submit">Request enrollment</button>

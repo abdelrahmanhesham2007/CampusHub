@@ -105,7 +105,7 @@ def available():
     if g.user["role"] != "student":
         abort(403)
     courses = get_db().execute("""
-        SELECT c.id, c.code, c.name, r.student_id IS NOT NULL AS pending
+        SELECT c.id, c.code, c.name, r.status
         FROM courses c JOIN users owner ON owner.id = c.user_id
         LEFT JOIN enrollment_requests r ON r.course_id = c.id AND r.student_id = ?
         WHERE owner.role = 'admin' AND NOT EXISTS (
@@ -142,7 +142,7 @@ def requests():
         SELECT r.course_id, r.student_id, c.code, c.name AS course_name, u.name, u.email
         FROM enrollment_requests r JOIN courses c ON c.id = r.course_id
         JOIN users u ON u.id = r.student_id
-        WHERE c.user_id = ? ORDER BY c.code, u.name
+        WHERE c.user_id = ? AND r.status = 'pending' ORDER BY c.code, u.name
     """, (g.user["id"],)).fetchall()
     return render_template("requests.html", pending=pending)
 
@@ -153,6 +153,7 @@ def approve(course_id, student_id):
     with get_db() as db:
         result = db.execute("""
             DELETE FROM enrollment_requests WHERE student_id = ? AND course_id = ?
+            AND status = 'pending'
             AND course_id IN (SELECT id FROM courses WHERE user_id = ?)
         """, (student_id, course_id, g.user["id"]))
         if not result.rowcount:
@@ -160,4 +161,19 @@ def approve(course_id, student_id):
         db.execute("INSERT INTO enrollments(student_id, course_id) VALUES (?, ?)",
                    (student_id, course_id))
     flash("Enrollment approved.")
+    return redirect(url_for("courses.requests"))
+
+
+@bp.post("/<int:course_id>/decline/<int:student_id>")
+@admin_required
+def decline(course_id, student_id):
+    with get_db() as db:
+        changed = db.execute("""
+            UPDATE enrollment_requests SET status = 'declined'
+            WHERE student_id = ? AND course_id = ? AND status = 'pending'
+            AND course_id IN (SELECT id FROM courses WHERE user_id = ?)
+        """, (student_id, course_id, g.user["id"]))
+        if not changed.rowcount:
+            abort(404)
+    flash("Enrollment declined.")
     return redirect(url_for("courses.requests"))

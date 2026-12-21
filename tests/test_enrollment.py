@@ -100,3 +100,19 @@ def test_upgrade_preserves_pending_request(setup):
         init_db()
     assert b'Sam' in admin.get('/courses/requests').data
     assert b'Pending approval' in student.get('/courses/available').data
+
+
+def test_decline_blocks_stale_approval(setup):
+    app, admin, student = setup
+    submit(student, '/courses/1/request')
+    path = '/courses/1/decline/2'
+    assert student.get('/courses/requests').status_code == 403
+    assert submit(student, path).status_code == 403
+    assert admin.post(path).status_code == 400
+    assert b'Decline' in admin.get('/courses/requests').data
+    assert submit(admin, path).status_code == 302
+    assert submit(admin, path).status_code == 404
+    assert submit(admin, '/courses/1/approve/2').status_code == 404
+    assert b'No pending requests' in admin.get('/courses/requests').data
+    assert b'Declined' in student.get('/courses/available').data
+    assert b'SQL Lab' not in student.get('/assignments/').data
