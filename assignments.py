@@ -128,12 +128,23 @@ def edit(assignment_id):
 @bp.post('/<int:assignment_id>/toggle')
 @login_required
 def toggle(assignment_id):
-    assignment = get_assignment(assignment_id)
-    new_status = 'Pending' if assignment['status'] == 'Completed' else 'Completed'
-    conn = get_db()
-    conn.execute('UPDATE assignments SET status = ? WHERE id = ?', (new_status, assignment_id))
-    conn.commit()
-    flash(f'Marked as {new_status}.')
+    if g.user['role'] != 'student':
+        abort(403)
+    key = (g.user['id'], assignment_id)
+    with get_db() as db:
+        db.execute('BEGIN IMMEDIATE')
+        enrolled = db.execute(
+            'SELECT 1 FROM enrollments e JOIN assignments a ON a.course_id = e.course_id '
+            'WHERE e.student_id = ? AND a.id = ?', key
+        ).fetchone()
+        if not enrolled:
+            abort(404)
+        removed = db.execute(
+            'DELETE FROM completions WHERE student_id = ? AND assignment_id = ?', key
+        ).rowcount
+        if not removed:
+            db.execute('INSERT INTO completions(student_id, assignment_id) VALUES (?, ?)', key)
+    flash('Marked as Pending.' if removed else 'Marked as Completed.')
     return redirect(url_for('assignments.index'))
 
 
