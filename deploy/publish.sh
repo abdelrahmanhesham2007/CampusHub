@@ -8,8 +8,16 @@ api="https://www.pythonanywhere.com/api/v0/user/$PA_USERNAME"
 domain="$PA_USERNAME.pythonanywhere.com"
 release="/home/$PA_USERNAME/CampusHub/releases/$GITHUB_SHA"
 upload() {
-  curl -fsS --max-time 45 -H "Authorization: Token $PA_TOKEN" \
-    -F "content=@$1" "$api/files/path$2" -o /dev/null
+  local body code
+  body="$(mktemp)"
+  code="$(curl -sS --max-time 45 -H "Authorization: Token $PA_TOKEN" \
+    -F "content=@$1" "$api/files/path$2" -o "$body" -w '%{http_code}')"
+  if [[ "$code" != 2* ]]; then
+    echo "Upload failed (HTTP $code): $1 -> $2" >&2
+    head -c 500 "$body" >&2; echo >&2
+    exit 1
+  fi
+  rm -f "$body"
 }
 # Upload only tracked runtime files. Never copy databases, tests or local secrets.
 while IFS= read -r file; do
