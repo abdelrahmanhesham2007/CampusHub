@@ -76,10 +76,10 @@ def index():
 
 
 @bp.route('/new', methods=['GET', 'POST'])
-@login_required
+@admin_required
 def create():
     courses = get_user_courses()
-    form = {'title': '', 'course_id': '', 'due_date': '', 'status': 'Pending'}
+    form = {'title': '', 'course_id': '', 'due_date': ''}
     if request.method == 'POST':
         form, errors = read_form(courses)
         if errors:
@@ -88,8 +88,8 @@ def create():
         else:
             conn = get_db()
             conn.execute(
-                'INSERT INTO assignments(course_id, title, due_date, status) VALUES (?, ?, ?, ?)',
-                (int(form['course_id']), form['title'], form['due_date'], form['status'])
+                'INSERT INTO assignments(course_id, title, due_date) VALUES (?, ?, ?)',
+                (int(form['course_id']), form['title'], form['due_date'])
             )
             conn.commit()
             flash('Assignment added.')
