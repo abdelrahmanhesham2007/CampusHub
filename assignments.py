@@ -1,11 +1,9 @@
 from datetime import date
 from flask import Blueprint, abort, flash, g, redirect, render_template, request, url_for
-from auth import login_required
+from auth import admin_required, login_required
 from db import get_db
 
 bp = Blueprint('assignments', __name__, url_prefix='/assignments')
-
-STATUSES = ('Pending', 'Completed')
 
 
 def get_user_courses():
@@ -32,7 +30,6 @@ def read_form(courses):
     title = request.form.get('title', '').strip()
     course_id = request.form.get('course_id', '')
     due_date = request.form.get('due_date', '').strip()
-    status = request.form.get('status', 'Pending')
     errors = []
 
     if not title or len(title) > 200:
@@ -46,14 +43,10 @@ def read_form(courses):
     except ValueError:
         errors.append('Enter a valid due date.')
 
-    if status not in STATUSES:
-        errors.append('Status must be Pending or Completed.')
-
     data = {
         'title': title,
         'course_id': course_id,
-        'due_date': due_date,
-        'status': status
+        'due_date': due_date
     }
 
     return data, errors
@@ -62,13 +55,22 @@ def read_form(courses):
 @bp.get('/')
 @login_required
 def index():
-    assignments = get_db().execute(
-        'SELECT a.id, a.title, a.due_date, a.status, c.name AS course_name, c.code AS course_code '
-        'FROM assignments a JOIN courses c ON c.id = a.course_id '
-        'WHERE c.user_id = ? '
-        'ORDER BY a.status = \'Completed\', a.due_date, a.id',
-        (g.user['id'],)
-    ).fetchall()
+    if g.user['role'] == 'admin':
+        query = """
+            SELECT a.id, a.title, a.due_date, c.name AS course_name, c.code AS course_code
+            FROM assignments a JOIN courses c ON c.id = a.course_id
+            WHERE c.user_id = ? ORDER BY a.due_date, a.id
+        """
+    else:
+        query = """
+            SELECT a.id, a.title, a.due_date, c.name AS course_name, c.code AS course_code,
+                   CASE WHEN done.assignment_id IS NULL THEN 'Pending' ELSE 'Completed' END AS status
+            FROM assignments a JOIN courses c ON c.id = a.course_id
+            JOIN enrollments e ON e.course_id = c.id
+            LEFT JOIN completions done ON done.assignment_id = a.id AND done.student_id = e.student_id
+            WHERE e.student_id = ? ORDER BY done.assignment_id IS NOT NULL, a.due_date, a.id
+        """
+    assignments = get_db().execute(query, (g.user['id'],)).fetchall()
     return render_template('assignments/index.html', assignments=assignments,
                            today=date.today().isoformat())
 
@@ -93,7 +95,7 @@ def create():
             flash('Assignment added.')
             return redirect(url_for('assignments.index'))
     return render_template('assignments/form.html', form=form, courses=courses,
-                           statuses=STATUSES, heading='Add assignment')
+                           heading='Add assignment')
 
 
 @bp.route('/<int:assignment_id>/edit', methods=['GET', 'POST'])
@@ -118,7 +120,7 @@ def edit(assignment_id):
             flash('Assignment updated.')
             return redirect(url_for('assignments.index'))
     return render_template('assignments/form.html', form=form, courses=courses,
-                           statuses=STATUSES, heading='Edit assignment')
+                           heading='Edit assignment')
 
 
 @bp.post('/<int:assignment_id>/toggle')

@@ -1,34 +1,38 @@
 {% extends 'base.html' %}
 {% block title %}Assignments | CampusHub{% endblock %}
 {% block content %}
+{% set admin = g.user.role == 'admin' %}
 <section class="panel">
 <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px">
   <h1>My assignments</h1>
-  <a class="button" href="{{ url_for('assignments.create') }}">Add assignment</a>
+  {% if admin %}<a class="button" href="{{ url_for('assignments.create') }}">Add assignment</a>{% endif %}
 </div>
 {% if assignments %}
 <table style="width:100%;border-collapse:collapse">
   <thead>
-    <tr><th align="left">Title</th><th align="left">Course</th><th align="left">Due date</th><th align="left">Status</th><th align="left">Actions</th></tr>
+    <tr><th align="left">Title</th><th align="left">Course</th><th align="left">Due date</th>{% if not admin %}<th align="left">Status</th>{% endif %}<th align="left">Actions</th></tr>
   </thead>
   <tbody>
   {% for a in assignments %}
-    {% set overdue = a['status'] == 'Pending' and a['due_date'] < today %}
+    {% set overdue = not admin and a['status'] == 'Pending' and a['due_date'] < today %}
     <tr>
       <td>{{ a['title'] }}</td>
       <td>{{ a['course_code'] }} - {{ a['course_name'] }}</td>
       <td>{{ a['due_date'] }}{% if overdue %} <strong>(Overdue)</strong>{% endif %}</td>
-      <td>{{ a['status'] }}</td>
+      {% if not admin %}<td>{{ a['status'] }}</td>{% endif %}
       <td style="display:flex;gap:8px;flex-wrap:wrap">
+        {% if not admin %}
         <form method="post" action="{{ url_for('assignments.toggle', assignment_id=a['id']) }}">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <button type="submit">{% if a['status'] == 'Pending' %}Mark completed{% else %}Mark pending{% endif %}</button>
         </form>
+        {% else %}
         <a class="button" href="{{ url_for('assignments.edit', assignment_id=a['id']) }}">Edit</a>
         <form method="post" action="{{ url_for('assignments.delete', assignment_id=a['id']) }}" onsubmit="return confirm('Delete this assignment?');">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <button type="submit">Delete</button>
         </form>
+        {% endif %}
       </td>
     </tr>
   {% endfor %}
