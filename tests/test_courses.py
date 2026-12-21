@@ -200,3 +200,14 @@ def test_upgrade_keeps_legacy_duplicates_but_blocks_new_ones(tmp_path):
             db.execute("INSERT INTO courses VALUES(3,1,'New',' CsCi313 ')")
         db.execute("UPDATE courses SET code='CSCI314' WHERE id=2")
         assert db.execute('SELECT COUNT(*) FROM courses').fetchone()[0] == 2
+
+
+def test_search_name_code_and_reset(client, other_admin):
+    client.post('/courses/add', data=dict(name='Software Engineering', code='CSCI313'))
+    client.post('/courses/add', data=dict(name='Databases', code='DB101'))
+    for q in (' sOfTwAre ', 'ci31'):
+        page = client.get('/courses/', query_string={'q': q}).data
+        assert b'Software Engineering' in page and b'Databases' not in page
+    assert b'No matching courses' in client.get('/courses/?q=%25').data
+    assert b'Databases' in client.get('/courses/?q=').data
+    assert b'Software Engineering' not in other_admin.get('/courses/?q=CSCI').data
