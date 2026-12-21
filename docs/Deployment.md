@@ -16,7 +16,7 @@ git clone https://github.com/abdelrahmanhesham2007/CampusHub.git source
 pip install -r source/requirements.txt
 test -s secret || python -c "import secrets; print(secrets.token_hex(32))" > secret
 git -C source rev-parse HEAD > current
-ln -s "$PWD/source" "releases/$(cat current)"
+cp -R "$PWD/source" "releases/$(cat current)"
 ```
 
 2. On the Web tab add a manual Python 3.12 web app. Set the virtualenv to `/home/USERNAME/CampusHub/venv`, enable Force HTTPS and replace the starter WSGI file with the following.
