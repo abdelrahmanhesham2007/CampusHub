@@ -11,6 +11,10 @@
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <button type="submit">Approve</button>
       </form>
+      <form method="post" action="{{ url_for('courses.decline', course_id=item.course_id, student_id=item.student_id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit">Decline</button>
+      </form>
     </article>
   {% else %}
     <p>No pending requests.</p>

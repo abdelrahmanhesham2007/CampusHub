@@ -83,3 +83,63 @@ def test_only_course_admin_can_approve(setup):
     submit(admin, '/courses/1/delete')
     with app.app_context():
         assert not get_db().execute('SELECT * FROM enrollment_requests').fetchall()
+
+
+def test_upgrade_preserves_pending_request(setup):
+    from db import init_db
+    app, admin, student = setup
+    with app.app_context():
+        db = get_db()
+        db.executescript("""
+            DROP TABLE enrollment_requests;
+            CREATE TABLE enrollment_requests(student_id INTEGER, course_id INTEGER,
+                                              PRIMARY KEY(student_id, course_id));
+            INSERT INTO enrollment_requests VALUES(2,1);
+        """)
+        init_db()
+        init_db()
+    assert b'Sam' in admin.get('/courses/requests').data
+    assert b'Pending approval' in student.get('/courses/available').data
+
+
+def test_decline_blocks_stale_approval(setup):
+    app, admin, student = setup
+    submit(student, '/courses/1/request')
+    path = '/courses/1/decline/2'
+    assert student.get('/courses/requests').status_code == 403
+    assert submit(student, path).status_code == 403
+    assert admin.post(path).status_code == 400
+    assert b'Decline' in admin.get('/courses/requests').data
+    assert submit(admin, path).status_code == 302
+    assert submit(admin, path).status_code == 404
+    assert submit(admin, '/courses/1/approve/2').status_code == 404
+    assert b'No pending requests' in admin.get('/courses/requests').data
+    assert b'Declined' in student.get('/courses/available').data
+    assert b'SQL Lab' not in student.get('/assignments/').data
+
+
+def test_request_again_after_decline(setup):
+    app, admin, student = setup
+    submit(student, '/courses/1/request')
+    submit(admin, '/courses/1/decline/2')
+    assert b'Request again' in student.get('/courses/available').data
+    assert submit(student, '/courses/1/request').status_code == 302
+    assert submit(student, '/courses/1/request').status_code == 409
+    assert b'Pending approval' in student.get('/courses/available').data
+    assert b'SQL Lab' not in student.get('/assignments/').data
+    assert submit(admin, '/courses/1/approve/2').status_code == 302
+    assert b'SQL Lab' in student.get('/assignments/').data
+
+
+def test_cancel_pending_request(setup):
+    app, admin, student = setup
+    submit(student, '/courses/1/request')
+    assert b'Cancel request' in student.get('/courses/available').data
+    assert submit(admin, '/courses/1/cancel').status_code == 403
+    assert student.post('/courses/1/cancel').status_code == 400
+    assert submit(student, '/courses/1/cancel').status_code == 302
+    assert submit(admin, '/courses/1/approve/2').status_code == 404
+    assert b'Request enrollment' in student.get('/courses/available').data
+    assert submit(student, '/courses/1/request').status_code == 302
+    submit(admin, '/courses/1/decline/2')
+    assert submit(student, '/courses/1/cancel').status_code == 404
