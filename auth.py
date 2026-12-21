@@ -26,6 +26,11 @@ def login_required(view):
     return wrapped
 
 
+def start_session(user_id):
+    session.clear()
+    session['user_id'] = user_id
+
+
 @bp.route('/register', methods=['GET', 'POST'])
 def register():
     if g.user is not None:
@@ -60,8 +65,7 @@ def login():
         password = request.form.get('password', '')
         user = get_db().execute('SELECT * FROM users WHERE email = ?', (email,)).fetchone()
         if user is not None and len(password) <= 128 and check_password_hash(user['password_hash'], password):
-            session.clear()
-            session['user_id'] = user['id']
+            start_session(user['id'])
             return redirect(url_for('home'))
         flash('Invalid email or password.')
     return render_template('login.html')
