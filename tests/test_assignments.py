@@ -167,3 +167,19 @@ def test_malformed_course_id(app, invalid_id):
     assert response.status_code == 200
     assert b'Choose one of your courses' in response.data
     assert count_assignments(app) == 0
+
+
+def test_filter_is_personal(app):
+    admin, course = make_admin(app, 'admin@example.org')
+    add(admin, course, title='Finished lab')
+    add(admin, course, title='New lab')
+    a = student(app, 'one@example.org', course)
+    b = student(app, 'two@example.org', course)
+    post(a, '/assignments/1/toggle', {})
+    done = a.get('/assignments/?status=Completed').data
+    pending = a.get('/assignments/?status=Pending').data
+    assert b'Finished lab' in done and b'New lab' not in done
+    assert b'New lab' in pending and b'Finished lab' not in pending
+    assert b'No matching' in b.get('/assignments/?status=Completed').data
+    assert b'Finished lab' in a.get('/assignments/?status=unknown').data
+    assert b'Assignment status' not in admin.get('/assignments/').data
