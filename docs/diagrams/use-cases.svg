@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="690" viewBox="0 0 1000 690"><title>CampusHub use cases</title><rect width="1000" height="690" fill="white"/><rect x="200" y="12" width="600" height="664" rx="18" fill="#f4f8ff" stroke="#194779" stroke-width="2"/>
+<text x="500" y="42" text-anchor="middle" fill="#133153" font-family="Arial,sans-serif" font-size="16">CampusHub</text>
+<circle cx="93" cy="62" r="12" fill="#cfe3fd" stroke="#385777" stroke-width="2"/>
+<path d="M93 74 L93 108" fill="none" stroke="#385777" stroke-width="1.8"/>
+<path d="M72 88 L114 88" fill="none" stroke="#385777" stroke-width="1.8"/>
+<path d="M93 108 L76 133" fill="none" stroke="#385777" stroke-width="1.8"/>
+<path d="M93 108 L110 133" fill="none" stroke="#385777" stroke-width="1.8"/>
+<text x="93" y="157" text-anchor="middle" fill="#133153" font-family="Arial,sans-serif" font-size="16">Visitor</text>
+<circle cx="905" cy="62" r="12" fill="#cfe3fd" stroke="#385777" stroke-width="2"/>
+<path d="M905 74 L905 108" fill="none" stroke="#385777" stroke-width="1.8"/>
+<path d="M884 88 L926 88" fill="none" stroke="#385777" stroke-width="1.8"/>
+<path d="M905 108 L888 133" fill="none" stroke="#385777" stroke-width="1.8"/>
+<path d="M905 108 L922 133" fill="none" stroke="#385777" stroke-width="1.8"/>
+<text x="905" y="157" text-anchor="middle" fill="#133153" font-family="Arial,sans-serif" font-size="16">Operator</text>
+<circle cx="93" cy="366" r="12" fill="#cfe3fd" stroke="#385777" stroke-width="2"/>
+<path d="M93 378 L93 412" fill="none" stroke="#385777" stroke-width="1.8"/>
+<path d="M72 392 L114 392" fill="none" stroke="#385777" stroke-width="1.8"/>
+<path d="M93 412 L76 437" fill="none" stroke="#385777" stroke-width="1.8"/>
+<path d="M93 412 L110 437" fill="none" stroke="#385777" stroke-width="1.8"/>
+<text x="93" y="461" text-anchor="middle" fill="#133153" font-family="Arial,sans-serif" font-size="16">Student</text>
+<circle cx="905" cy="366" r="12" fill="#cfe3fd" stroke="#385777" stroke-width="2"/>
+<path d="M905 378 L905 412" fill="none" stroke="#385777" stroke-width="1.8"/>
+<path d="M884 392 L926 392" fill="none" stroke="#385777" stroke-width="1.8"/>
+<path d="M905 412 L888 437" fill="none" stroke="#385777" stroke-width="1.8"/>
+<path d="M905 412 L922 437" fill="none" stroke="#385777" stroke-width="1.8"/>
+<text x="905" y="461" text-anchor="middle" fill="#133153" font-family="Arial,sans-serif" font-size="16">Administrator</text>
+<path d="M116 88 L230 88" fill="none" stroke="#385777" stroke-width="1.8"/>
+<path d="M882 88 L770 88" fill="none" stroke="#385777" stroke-width="1.8"/>
+<ellipse cx="355" cy="88" rx="125" ry="28" fill="white" stroke="#277298" stroke-width="1.7"/>
+<text x="355" y="93" text-anchor="middle" fill="#133153" font-family="Arial,sans-serif" font-size="16">Register as student</text>
+<ellipse cx="645" cy="88" rx="125" ry="28" fill="white" stroke="#277298" stroke-width="1.7"/>
+<text x="645" y="93" text-anchor="middle" fill="#133153" font-family="Arial,sans-serif" font-size="16">Create administrator</text>
+<path d="M116 392 L342 170" fill="none" stroke="#385777" stroke-width="1.8"/>
+<path d="M882 392 L658 170" fill="none" stroke="#385777" stroke-width="1.8"/>
+<ellipse cx="500" cy="170" rx="158" ry="28" fill="white" stroke="#277298" stroke-width="1.7"/>
+<text x="500" y="175" text-anchor="middle" fill="#133153" font-family="Arial,sans-serif" font-size="16">Sign in and sign out</text>
+<path d="M116 392 L342 238" fill="none" stroke="#385777" stroke-width="1.8"/>
+<path d="M882 392 L658 238" fill="none" stroke="#385777" stroke-width="1.8"/>
+<ellipse cx="500" cy="238" rx="158" ry="28" fill="white" stroke="#277298" stroke-width="1.7"/>
+<text x="500" y="243" text-anchor="middle" fill="#133153" font-family="Arial,sans-serif" font-size="16">Edit name or change password</text>
+<path d="M116 392 L342 306" fill="none" stroke="#385777" stroke-width="1.8"/>
+<path d="M882 392 L658 306" fill="none" stroke="#385777" stroke-width="1.8"/>
+<ellipse cx="500" cy="306" rx="158" ry="28" fill="white" stroke="#277298" stroke-width="1.7"/>
+<text x="500" y="311" text-anchor="middle" fill="#133153" font-family="Arial,sans-serif" font-size="16">Search and sort my courses</text>
+<path d="M116 392 L218 374" fill="none" stroke="#385777" stroke-width="1.8"/>
+<path d="M882 392 L782 374" fill="none" stroke="#385777" stroke-width="1.8"/>
+<ellipse cx="351" cy="374" rx="133" ry="28" fill="white" stroke="#277298" stroke-width="1.7"/>
+<text x="351" y="379" text-anchor="middle" fill="#133153" font-family="Arial,sans-serif" font-size="16">Browse courses</text>
+<ellipse cx="649" cy="374" rx="133" ry="28" fill="white" stroke="#277298" stroke-width="1.7"/>
+<text x="649" y="379" text-anchor="middle" fill="#133153" font-family="Arial,sans-serif" font-size="16">Manage courses</text>
+<path d="M116 392 L218 440" fill="none" stroke="#385777" stroke-width="1.8"/>
+<path d="M882 392 L782 440" fill="none" stroke="#385777" stroke-width="1.8"/>
+<ellipse cx="351" cy="440" rx="133" ry="28" fill="white" stroke="#277298" stroke-width="1.7"/>
+<text x="351" y="445" text-anchor="middle" fill="#133153" font-family="Arial,sans-serif" font-size="16">Request or cancel</text>
+<ellipse cx="649" cy="440" rx="133" ry="28" fill="white" stroke="#277298" stroke-width="1.7"/>
+<text x="649" y="445" text-anchor="middle" fill="#133153" font-family="Arial,sans-serif" font-size="16">Approve or decline</text>
+<path d="M116 392 L218 506" fill="none" stroke="#385777" stroke-width="1.8"/>
+<path d="M882 392 L782 506" fill="none" stroke="#385777" stroke-width="1.8"/>
+<ellipse cx="351" cy="506" rx="133" ry="28" fill="white" stroke="#277298" stroke-width="1.7"/>
+<text x="351" y="511" text-anchor="middle" fill="#133153" font-family="Arial,sans-serif" font-size="16">Drop a course</text>
+<ellipse cx="649" cy="506" rx="133" ry="28" fill="white" stroke="#277298" stroke-width="1.7"/>
+<text x="649" y="511" text-anchor="middle" fill="#133153" font-family="Arial,sans-serif" font-size="16">View roster or remove</text>
+<path d="M116 392 L218 572" fill="none" stroke="#385777" stroke-width="1.8"/>
+<path d="M882 392 L782 572" fill="none" stroke="#385777" stroke-width="1.8"/>
+<ellipse cx="351" cy="572" rx="133" ry="28" fill="white" stroke="#277298" stroke-width="1.7"/>
+<text x="351" y="577" text-anchor="middle" fill="#133153" font-family="Arial,sans-serif" font-size="16">Filter or view overdue work</text>
+<ellipse cx="649" cy="572" rx="133" ry="28" fill="white" stroke="#277298" stroke-width="1.7"/>
+<text x="649" y="577" text-anchor="middle" fill="#133153" font-family="Arial,sans-serif" font-size="16">Manage assignments</text>
+<path d="M116 392 L218 638" fill="none" stroke="#385777" stroke-width="1.8"/>
+<path d="M882 392 L782 638" fill="none" stroke="#385777" stroke-width="1.8"/>
+<ellipse cx="351" cy="638" rx="133" ry="28" fill="white" stroke="#277298" stroke-width="1.7"/>
+<text x="351" y="643" text-anchor="middle" fill="#133153" font-family="Arial,sans-serif" font-size="16">Mark work complete</text>
+<ellipse cx="649" cy="638" rx="133" ry="28" fill="white" stroke="#277298" stroke-width="1.7"/>
+<text x="649" y="643" text-anchor="middle" fill="#133153" font-family="Arial,sans-serif" font-size="16">View enrollment requests</text>
+</svg>
