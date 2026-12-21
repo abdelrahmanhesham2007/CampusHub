@@ -15,22 +15,23 @@ def post(client, path, data, token_page='/'):
     return client.post(path, data={**data, 'csrf_token': token})
 
 
-def make_student(app, email):
-    """Register and sign in a student, then give them one course. Returns (client, course_id)."""
+def make_admin(app, email):
+    """Create an admin, then give them one course. Returns (client, course_id)."""
     client = app.test_client()
     post(client, '/register', {'name': 'Student', 'email': email, 'password': 'password123'}, '/register')
     with app.app_context():
         conn = get_db()
         user_id = conn.execute('SELECT id FROM users WHERE email = ?', (email,)).fetchone()['id']
+        conn.execute("UPDATE users SET role = 'admin' WHERE id = ?", (user_id,))
         course_id = conn.execute('INSERT INTO courses(user_id, name, code) VALUES (?, ?, ?)',
                                  (user_id, 'Software Engineering', 'CSCI313')).lastrowid
         conn.commit()
     return client, course_id
 
 
-def add(client, course_id, title='Lab 1', due_date='2026-12-10', status='Pending'):
+def add(client, course_id, title='Lab 1', due_date='2026-12-10'):
     return post(client, '/assignments/new',
-                {'title': title, 'course_id': str(course_id), 'due_date': due_date, 'status': status},
+                {'title': title, 'course_id': str(course_id), 'due_date': due_date},
                 '/assignments/new')
 
 
@@ -47,7 +48,7 @@ def test_login_required(app):
 
 
 def test_add_and_view(app):
-    client, course_id = make_student(app, 'a@example.com')
+    client, course_id = make_admin(app, 'a@example.com')
     assert add(client, course_id).status_code == 302
     page = client.get('/assignments/').get_data(as_text=True)
     assert 'Lab 1' in page
@@ -56,7 +57,7 @@ def test_add_and_view(app):
 
 
 def test_edit(app):
-    client, course_id = make_student(app, 'a@example.com')
+    client, course_id = make_admin(app, 'a@example.com')
     add(client, course_id)
     response = post(client, '/assignments/1/edit',
                     {'title': 'Lab 1 (final)', 'course_id': str(course_id), 'due_date': '2026-12-15', 'status': 'Completed'},
@@ -66,51 +67,82 @@ def test_edit(app):
         row = get_db().execute('SELECT * FROM assignments WHERE id = 1').fetchone()
     assert row['title'] == 'Lab 1 (final)'
     assert row['due_date'] == '2026-12-15'
-    assert row['status'] == 'Completed'
+    assert row['status'] == 'Pending'
+
+
+def student(app, email, course_id=None):
+    client = app.test_client()
+    post(client, '/register', dict(name='Reader', email=email, password='password123'), '/register')
+    if course_id:
+        with app.app_context():
+            with get_db() as db:
+                db.execute("INSERT INTO enrollments SELECT id, ? FROM users WHERE email = ?",
+                           (course_id, email))
+    return client
 
 
 def test_toggle_status(app):
-    client, course_id = make_student(app, 'a@example.com')
-    add(client, course_id)
-    post(client, '/assignments/1/toggle', {}, '/assignments/')
-    with app.app_context():
-        assert get_db().execute('SELECT status FROM assignments WHERE id = 1').fetchone()['status'] == 'Completed'
+    admin, course = make_admin(app, 'admin@example.com')
+    add(admin, course)
+    a = student(app, 'a@example.com', course)
+    b = student(app, 'b@example.com', course)
+    assert post(a, '/assignments/1/toggle', {'student_id': 3}).status_code == 302
+    assert b'Completed' in a.get('/assignments/').data
+    assert b'Pending' in b.get('/assignments/').data
+    post(a, '/assignments/1/toggle', {})
+    assert b'Pending' in a.get('/assignments/').data
+
+
+def test_student_cannot_manage_or_access_unenrolled_work(app):
+    admin, course = make_admin(app, 'admin@example.com')
+    add(admin, course)
+    outsider = student(app, 'outside@example.com')
+    assert b'Lab 1' not in outsider.get('/assignments/').data
+    assert post(outsider, '/assignments/1/toggle', {}).status_code == 404
+    reader = student(app, 'reader@example.com', course)
+    page = reader.get('/assignments/').data
+    assert b'Lab 1' in page
+    assert all(label not in page for label in (b'Add assignment', b'Edit', b'Delete'))
+    for path in ('new', '1/edit', '1/delete'):
+        assert post(reader, '/assignments/' + path, {}).status_code == 403
+    for path in ('new', '1/edit'):
+        assert reader.get('/assignments/' + path).status_code == 403
+    assert count_assignments(app) == 1
 
 
 def test_delete(app):
-    client, course_id = make_student(app, 'a@example.com')
+    client, course_id = make_admin(app, 'a@example.com')
     add(client, course_id)
     assert post(client, '/assignments/1/delete', {}, '/assignments/').status_code == 302
     assert count_assignments(app) == 0
 
 
 def test_invalid_data_rejected(app):
-    client, course_id = make_student(app, 'a@example.com')
+    client, course_id = make_admin(app, 'a@example.com')
     assert b'Title is required' in add(client, course_id, title='   ').data
     assert b'valid due date' in add(client, course_id, due_date='not-a-date').data
-    assert b'Status must be' in add(client, course_id, status='Done').data
     assert b'Choose one of your courses' in add(client, 999).data
     assert count_assignments(app) == 0
 
 
-def test_cannot_use_another_students_course(app):
-    _, other_course = make_student(app, 'b@example.com')
-    client, _ = make_student(app, 'a@example.com')
+def test_cannot_use_another_admins_course(app):
+    _, other_course = make_admin(app, 'b@example.com')
+    client, _ = make_admin(app, 'a@example.com')
     assert b'Choose one of your courses' in add(client, other_course).data
     assert count_assignments(app) == 0
 
 
-def test_students_cannot_access_each_others_assignments(app):
-    owner, course_id = make_student(app, 'owner@example.com')
+def test_admins_cannot_access_each_others_assignments(app):
+    owner, course_id = make_admin(app, 'owner@example.com')
     add(owner, course_id, title='Secret homework')
-    intruder, _ = make_student(app, 'intruder@example.com')
+    intruder, _ = make_admin(app, 'intruder@example.com')
 
     assert 'Secret homework' not in intruder.get('/assignments/').get_data(as_text=True)
     assert intruder.get('/assignments/1/edit').status_code == 404
     assert post(intruder, '/assignments/1/edit',
                 {'title': 'Hacked', 'course_id': '1', 'due_date': '2026-12-10', 'status': 'Pending'},
                 '/assignments/').status_code == 404
-    assert post(intruder, '/assignments/1/toggle', {}, '/assignments/').status_code == 404
+    assert post(intruder, '/assignments/1/toggle', {}, '/assignments/').status_code == 403
     assert post(intruder, '/assignments/1/delete', {}, '/assignments/').status_code == 404
 
     with app.app_context():
@@ -120,7 +152,7 @@ def test_students_cannot_access_each_others_assignments(app):
 
 
 def test_csrf_required(app):
-    client, course_id = make_student(app, 'a@example.com')
+    client, course_id = make_admin(app, 'a@example.com')
     response = client.post('/assignments/new',
                            data={'title': 'X', 'course_id': str(course_id), 'due_date': '2026-12-10'})
     assert response.status_code == 400
@@ -128,7 +160,7 @@ def test_csrf_required(app):
     
 @pytest.mark.parametrize("invalid_id", ["\u00b2", "9" * 5000])
 def test_malformed_course_id(app, invalid_id):
-    client, _ = make_student(app, 'a@example.com')
+    client, _ = make_admin(app, 'a@example.com')
 
     response = add(client, invalid_id)
 

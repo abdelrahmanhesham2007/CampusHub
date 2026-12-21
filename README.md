@@ -31,10 +31,10 @@ manage assignments, and track academic deadlines.
 - Course ownership protection.
 
 ### Assignment Management
-- Add, view, edit and delete assignments.
+- Admins manage assignments for their courses. Students see only enrolled assignments.
 - Associate assignments with courses.
 - Track deadlines.
-- Mark assignments as Pending or Completed.
+- Students toggle their own completion. Moving an assignment to another course clears its previous completions.
 
 ## Technology Stack
 
