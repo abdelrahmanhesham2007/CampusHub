@@ -13,6 +13,13 @@
         <a class="button" href="{{ url_for('courses.available') }}">Browse courses</a>
     {% endif %}
 
+    <form method="get" style="margin:24px 0">
+        <label for="q">Search by course name or code</label>
+        <input type="search" name="q" id="q" value="{{ term }}">
+        <button type="submit">Search</button>
+        <a href="{{ url_for('courses.index') }}">Reset</a>
+    </form>
+
     {% for course in courses %}
         <article style="margin-bottom: 16px;">
             <h2>{{ course["code"] }} · {{ course["name"] }}</h2>
@@ -55,7 +62,7 @@
             {% endif %}
         </article>
     {% else %}
-        <p>No courses added yet.</p>
+        <p>{{ 'No matching courses.' if term else 'No courses added yet.' }}</p>
     {% endfor %}
 </section>
 {% endblock %}
