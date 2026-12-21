@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Enrolled students | CampusHub{% endblock %}
+{% block content %}
+<section class="panel">
+  <h1>{{ course.code }} · {{ course.name }}</h1>
+  <h2>Enrolled students ({{ students|length }})</h2>
+  {% for student in students %}
+    <article>
+      <p>{{ student.name }} ({{ student.email }})</p>
+    </article>
+  {% else %}
+    <p>No enrolled students yet.</p>
+  {% endfor %}
+  <a href="{{ url_for('courses.index') }}">My Courses</a>
+</section>
+{% endblock %}

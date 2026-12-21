@@ -143,3 +143,15 @@ def test_cancel_pending_request(setup):
     assert submit(student, '/courses/1/request').status_code == 302
     submit(admin, '/courses/1/decline/2')
     assert submit(student, '/courses/1/cancel').status_code == 404
+
+
+def test_roster_only_includes_approved_students(setup):
+    app, admin, student = setup
+    path = '/courses/1/students'
+    assert b'View enrolled students' in admin.get('/courses/').data
+    assert student.get(path).status_code == 403
+    submit(student, '/courses/1/request')
+    assert b'No enrolled students' in admin.get(path).data
+    submit(admin, '/courses/1/approve/2')
+    assert b'sam@example.org' in admin.get(path).data
+    assert b'View enrolled students' not in student.get('/courses/').data

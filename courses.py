@@ -195,3 +195,19 @@ def cancel_request(course_id):
             abort(404)
     flash("Request cancelled.")
     return redirect(url_for("courses.available"))
+
+
+@bp.get("/<int:course_id>/students")
+@admin_required
+def roster(course_id):
+    db = get_db()
+    course = db.execute("SELECT id, code, name FROM courses WHERE id = ? AND user_id = ?",
+                        (course_id, g.user["id"])).fetchone()
+    if not course:
+        abort(404)
+    students = db.execute("""
+        SELECT u.id, u.name, u.email FROM users u
+        JOIN enrollments e ON e.student_id = u.id
+        WHERE e.course_id = ? ORDER BY u.name, u.email
+    """, (course_id,)).fetchall()
+    return render_template("roster.html", course=course, students=students)
