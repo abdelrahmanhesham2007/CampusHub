@@ -83,3 +83,20 @@ def test_only_course_admin_can_approve(setup):
     submit(admin, '/courses/1/delete')
     with app.app_context():
         assert not get_db().execute('SELECT * FROM enrollment_requests').fetchall()
+
+
+def test_upgrade_preserves_pending_request(setup):
+    from db import init_db
+    app, admin, student = setup
+    with app.app_context():
+        db = get_db()
+        db.executescript("""
+            DROP TABLE enrollment_requests;
+            CREATE TABLE enrollment_requests(student_id INTEGER, course_id INTEGER,
+                                              PRIMARY KEY(student_id, course_id));
+            INSERT INTO enrollment_requests VALUES(2,1);
+        """)
+        init_db()
+        init_db()
+    assert b'Sam' in admin.get('/courses/requests').data
+    assert b'Pending approval' in student.get('/courses/available').data
