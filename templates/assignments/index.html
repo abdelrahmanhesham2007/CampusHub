@@ -4,10 +4,13 @@
 {% set admin = g.user.role == 'admin' %}
 <section class="panel">
 <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px">
-  <h1>My assignments</h1>
+  <h1>{{ 'Overdue assignments' if overdue_only else 'My assignments' }}</h1>
   {% if admin %}<a class="button" href="{{ url_for('assignments.create') }}">Add assignment</a>{% endif %}
 </div>
-{% if not admin %}
+{% if overdue_only %}
+<p><a href="{{ url_for('assignments.index') }}">All assignments</a> · Deadlines use Cairo time.</p>
+{% elif not admin %}
+<p><a href="{{ url_for('assignments.overdue') }}">Overdue assignments</a></p>
 <form method="get" style="margin-bottom:16px">
   <label for="status">Assignment status</label>
   <select id="status" name="status">
@@ -50,7 +53,7 @@
   </tbody>
 </table>
 {% else %}
-<p>{{ 'No matching assignments.' if status != 'All' else 'No assignments yet.' }}</p>
+<p>{{ 'No overdue assignments.' if overdue_only else 'No matching assignments.' if status != 'All' else 'No assignments yet.' }}</p>
 {% endif %}
 </section>
 {% endblock %}

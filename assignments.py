@@ -1,4 +1,5 @@
-from datetime import date
+from datetime import date, datetime
+from zoneinfo import ZoneInfo
 from flask import Blueprint, abort, flash, g, redirect, render_template, request, url_for
 from auth import admin_required, login_required
 from db import get_db
@@ -39,7 +40,7 @@ def read_form(courses):
         errors.append('Choose one of your courses.')
 
     try:
-        date.fromisoformat(due_date)
+        due_date = date.fromisoformat(due_date).isoformat()
     except ValueError:
         errors.append('Enter a valid due date.')
 
@@ -55,6 +56,19 @@ def read_form(courses):
 @bp.get('/')
 @login_required
 def index():
+    return assignment_list(overdue=False)
+
+
+@bp.get('/overdue')
+@login_required
+def overdue():
+    if g.user['role'] != 'student':
+        abort(403)
+    return assignment_list(overdue=True)
+
+
+def assignment_list(overdue):
+    today = datetime.now(ZoneInfo('Africa/Cairo')).date().isoformat()
     if g.user['role'] == 'admin':
         query = """
             SELECT a.id, a.title, a.due_date, c.name AS course_name, c.code AS course_code
@@ -72,12 +86,15 @@ def index():
         """
     assignments = get_db().execute(query, (g.user['id'],)).fetchall()
     status = request.args.get('status', 'All')
-    if g.user['role'] == 'student' and status in ('Pending', 'Completed'):
+    if overdue:
+        status = 'Pending'
+        assignments = [a for a in assignments if a['status'] == status and a['due_date'] < today]
+    elif g.user['role'] == 'student' and status in ('Pending', 'Completed'):
         assignments = [a for a in assignments if a['status'] == status]
     else:
         status = 'All'
     return render_template('assignments/index.html', assignments=assignments, status=status,
-                           today=date.today().isoformat())
+                           today=today, overdue_only=overdue)
 
 
 @bp.route('/new', methods=['GET', 'POST'])
