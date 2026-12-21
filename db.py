@@ -19,7 +19,17 @@ def close_db(error=None):
 
 def init_db():
     schema = Path(__file__).with_name('schema.sql').read_text(encoding='utf-8')
-    get_db().executescript(schema)
+    db = get_db()
+    db.executescript(schema)
+    # The role column marks a completed Phase 1 upgrade. Run it only once.
+    with db:
+        db.execute("BEGIN IMMEDIATE")
+        if 'role' not in {row['name'] for row in db.execute('PRAGMA table_info(users)')}:
+            db.execute("ALTER TABLE users ADD COLUMN role TEXT NOT NULL "
+                       "DEFAULT 'student' CHECK(role IN ('student', 'admin'))")
+            db.execute("INSERT INTO enrollments SELECT user_id, id FROM courses")
+            db.execute("INSERT INTO completions SELECT c.user_id, a.id FROM assignments a "
+                       "JOIN courses c ON c.id = a.course_id WHERE a.status = 'Completed'")
 
 
 def init_app(app):

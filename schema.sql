@@ -2,7 +2,8 @@ CREATE TABLE IF NOT EXISTS users (
     id INTEGER PRIMARY KEY,
     name TEXT NOT NULL CHECK(length(trim(name)) > 0),
     email TEXT NOT NULL COLLATE NOCASE UNIQUE,
-    password_hash TEXT NOT NULL
+    password_hash TEXT NOT NULL,
+    role TEXT NOT NULL DEFAULT 'student' CHECK(role IN ('student', 'admin'))
 );
 CREATE TABLE IF NOT EXISTS courses (
     id INTEGER PRIMARY KEY,
@@ -17,4 +18,15 @@ CREATE TABLE IF NOT EXISTS assignments (
     title TEXT NOT NULL CHECK(length(trim(title)) > 0),
     due_date TEXT NOT NULL,
     status TEXT NOT NULL DEFAULT 'Pending' CHECK(status IN ('Pending', 'Completed'))
+);
+
+CREATE TABLE IF NOT EXISTS enrollments (
+    student_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    course_id INTEGER NOT NULL REFERENCES courses(id) ON DELETE CASCADE,
+    PRIMARY KEY(student_id, course_id)
+);
+CREATE TABLE IF NOT EXISTS completions (
+    student_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    assignment_id INTEGER NOT NULL REFERENCES assignments(id) ON DELETE CASCADE,
+    PRIMARY KEY(student_id, assignment_id)
 );
