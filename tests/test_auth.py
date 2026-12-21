@@ -68,3 +68,26 @@ def test_validation_and_csrf(app):
         assert 'user_id' not in session
     with app.app_context():
         assert get_db().execute('SELECT COUNT(*) FROM users').fetchone()[0] == 0
+
+
+def test_profile_is_scoped_to_current_user(app):
+    client = app.test_client()
+    assert client.get('/profile').location == '/login'
+    register(client)
+    with app.app_context():
+        with get_db() as db:
+            db.execute("INSERT INTO users VALUES(2,'Other','other@example.org','hash','student')")
+    assert client.post('/profile', data={'name': 'x'}).status_code == 400
+    assert post(client, '/profile', dict(name='  New Name  ', user_id=2, role='admin')).status_code == 302
+    assert b'New Name (student)' in client.get('/').data
+    with app.app_context():
+        assert get_db().execute('SELECT name FROM users WHERE id=2').fetchone()[0] == 'Other'
+
+
+def test_profile_name_boundaries(app):
+    client = app.test_client()
+    register(client)
+    for value in ('  ', 'x' * 101):
+        assert b'1 to 100' in post(client, '/profile', dict(name=value)).data
+    assert b'Demo Student' in client.get('/').data
+    assert post(client, '/profile', dict(name='x' * 100)).status_code == 302
