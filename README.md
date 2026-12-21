@@ -96,12 +96,14 @@ Latest recorded local test results:
 |---|---:|
 | Base Application | 2 |
 | Authentication | 4 |
-| Course Management | 6 |
-| Assignment Management | 9 |
+| Course Management | 7 |
+| Assignment Management | 10 |
 | Bug Fix Regression | 2 |
-| Total | 23 |
+| Roles and migration | 3 |
+| Enrollment | 2 |
+| Total | 30 |
 
-All 23 tests passed in the latest recorded local run.
+All 30 tests passed in the latest recorded local run.
 
 ## GitHub Workflow
 
@@ -133,3 +135,17 @@ original courses and copies completed work once. Registration always creates a s
 From the activated virtual environment run `python -m flask --app app auth create-admin admin@example.org`.
 Use a fresh address and enter the password twice at the hidden prompts.
 Sign in normally with that address. Existing accounts cannot be promoted by this command.
+
+## Enrollment demo
+
+1. As an administrator open Courses → Add Course. Save the name and code. Open Assignments → Add assignment and select the course.
+2. In a private browser window register a student. Open Courses → Browse courses → Request enrollment.
+3. Check Pending approval. The course and its assignments stay off the student's own lists.
+4. In the administrator window open Courses → Enrollment requests. Check the student's email and select Approve.
+5. Refresh the student's My Courses and Assignments. Mark the assignment completed.
+6. Enroll a second student to verify their copy is still pending.
+
+Each administrator manages only courses they created. A request grants no access
+until the course owner approves it. Student-created Phase 1 records remain
+private and read-only. The legacy assignments.status column is retained for
+upgrade compatibility. Current progress comes from completions.
