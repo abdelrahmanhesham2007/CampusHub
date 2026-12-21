@@ -19,7 +19,8 @@ manage assignments, and track academic deadlines.
 ## Implemented Features
 
 ### Authentication
-- User registration.
+- Successful registration signs the student in and opens their home page.
+- Invalid or duplicate registrations leave the visitor signed out.
 - Login and logout.
 - Password hashing.
 - Session management.
@@ -94,13 +95,13 @@ Latest recorded local test results:
 | Module | Passed Tests |
 |---|---:|
 | Base Application | 2 |
-| Authentication | 3 |
+| Authentication | 4 |
 | Course Management | 6 |
 | Assignment Management | 9 |
 | Bug Fix Regression | 2 |
-| Total | 22 |
+| Total | 23 |
 
-All 22 tests passed in the latest recorded local run.
+All 23 tests passed in the latest recorded local run.
 
 ## GitHub Workflow
 

@@ -20,6 +20,18 @@ def register(client):
     return post(client, '/register', {'name': 'Demo Student', 'email': 'student@example.com', 'password': 'password123'})
 
 
+def test_registration_opens_the_new_account(app):
+    client = app.test_client()
+    register(client)
+    post(client, '/logout', {})
+    response = post(client, '/register', {
+        'name': 'Second Student', 'email': 'second@example.com', 'password': 'password123',
+    })
+    assert response.status_code == 302
+    assert response.location == '/'
+    assert b'Welcome, Second Student!' in client.get('/').data
+
+
 def test_register_and_duplicate(app):
     client = app.test_client()
     assert register(client).status_code == 302
@@ -27,12 +39,16 @@ def test_register_and_duplicate(app):
         user = get_db().execute('SELECT * FROM users').fetchone()
         assert user['password_hash'] != 'password123'
         assert check_password_hash(user['password_hash'], 'password123')
+    assert post(client, '/logout', {}).status_code == 302
     assert b'already exists' in register(client).data
+    with client.session_transaction() as session:
+        assert 'user_id' not in session
 
 
 def test_login_and_logout(app):
     client = app.test_client()
     register(client)
+    assert post(client, '/logout', {}).status_code == 302
     assert b'Invalid email or password' in post(client, '/login', {'email': 'student@example.com', 'password': 'wrong'}).data
     assert post(client, '/login', {'email': 'student@example.com', 'password': 'password123'}).status_code == 302
     with client.session_transaction() as session:
@@ -48,5 +64,7 @@ def test_validation_and_csrf(app):
     assert client.post('/register', data={}).status_code == 400
     response = post(client, '/register', {'name': '', 'email': 'bad', 'password': 'short'})
     assert b'Enter a valid' in response.data
+    with client.session_transaction() as session:
+        assert 'user_id' not in session
     with app.app_context():
         assert get_db().execute('SELECT COUNT(*) FROM users').fetchone()[0] == 0

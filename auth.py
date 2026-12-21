@@ -26,6 +26,11 @@ def login_required(view):
     return wrapped
 
 
+def start_session(user_id):
+    session.clear()
+    session['user_id'] = user_id
+
+
 @bp.route('/register', methods=['GET', 'POST'])
 def register():
     if g.user is not None:
@@ -39,15 +44,17 @@ def register():
         else:
             conn = get_db()
             try:
-                conn.execute('INSERT INTO users(name, email, password_hash) VALUES (?, ?, ?)',
-                             (name, email, generate_password_hash(password)))
+                cursor = conn.execute(
+                    'INSERT INTO users(name, email, password_hash) VALUES (?, ?, ?)',
+                    (name, email, generate_password_hash(password)),
+                )
                 conn.commit()
             except sqlite3.IntegrityError:
                 conn.rollback()
                 flash('An account with this email already exists.')
             else:
-                flash('Account created. Please sign in.')
-                return redirect(url_for('auth.login'))
+                start_session(cursor.lastrowid)
+                return redirect(url_for('home'))
     return render_template('register.html')
 
 
@@ -60,8 +67,7 @@ def login():
         password = request.form.get('password', '')
         user = get_db().execute('SELECT * FROM users WHERE email = ?', (email,)).fetchone()
         if user is not None and len(password) <= 128 and check_password_hash(user['password_hash'], password):
-            session.clear()
-            session['user_id'] = user['id']
+            start_session(user['id'])
             return redirect(url_for('home'))
         flash('Invalid email or password.')
     return render_template('login.html')

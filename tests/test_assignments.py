@@ -19,7 +19,6 @@ def make_student(app, email):
     """Register and sign in a student, then give them one course. Returns (client, course_id)."""
     client = app.test_client()
     post(client, '/register', {'name': 'Student', 'email': email, 'password': 'password123'}, '/register')
-    post(client, '/login', {'email': email, 'password': 'password123'}, '/login')
     with app.app_context():
         conn = get_db()
         user_id = conn.execute('SELECT id FROM users WHERE email = ?', (email,)).fetchone()['id']
