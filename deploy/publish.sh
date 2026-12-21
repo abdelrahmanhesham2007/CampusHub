@@ -2,6 +2,7 @@
 set -euo pipefail
 : "${PA_USERNAME:?Set the PA_USERNAME Actions variable}"
 : "${PA_TOKEN:?Set the PA_TOKEN Actions secret}"
+PA_TOKEN="$(printf '%s' "$PA_TOKEN" | tr -d '[:space:]')"  # secrets are often saved with a trailing newline
 : "${GITHUB_SHA:?Missing release revision}"
 [[ "$PA_USERNAME" =~ ^[a-zA-Z0-9_-]+$ && "$GITHUB_SHA" =~ ^[a-f0-9]{40}$ ]] || exit 2
 api="https://www.pythonanywhere.com/api/v0/user/$PA_USERNAME"
