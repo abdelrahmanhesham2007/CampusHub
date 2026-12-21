@@ -1,3 +1,5 @@
+import sqlite3
+
 import pytest
 from app import create_app
 from db import get_db
@@ -179,3 +181,22 @@ def test_edit_cannot_take_another_admins_code(client, other_admin, app):
     response = other_admin.post('/courses/2/edit', data=dict(name='Advanced', code=' db101 '),
                                 follow_redirects=True)
     assert b'Course updated successfully.' in response.data
+
+
+def test_upgrade_keeps_legacy_duplicates_but_blocks_new_ones(tmp_path):
+    path = str(tmp_path / 'legacy.db')
+    with sqlite3.connect(path) as db:
+        db.executescript("""
+            CREATE TABLE users(id INTEGER PRIMARY KEY, name TEXT, email TEXT, password_hash TEXT);
+            CREATE TABLE courses(id INTEGER PRIMARY KEY, user_id INTEGER, name TEXT, code TEXT);
+            INSERT INTO users VALUES(1,'First','one@example.org','hash'),(2,'Second','two@example.org','hash');
+            INSERT INTO courses VALUES(1,1,'First','csci313'),(2,2,'Second','CSCI313');
+        """)
+    app = create_app({'TESTING': True, 'DATABASE': path})
+    with app.app_context():
+        db = get_db()
+        assert db.execute('SELECT COUNT(*) FROM enrollments').fetchone()[0] == 2
+        with pytest.raises(sqlite3.IntegrityError, match='Course code already exists'):
+            db.execute("INSERT INTO courses VALUES(3,1,'New',' CsCi313 ')")
+        db.execute("UPDATE courses SET code='CSCI314' WHERE id=2")
+        assert db.execute('SELECT COUNT(*) FROM courses').fetchone()[0] == 2
