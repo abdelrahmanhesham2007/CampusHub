@@ -113,3 +113,23 @@ def available():
         ) ORDER BY c.code, c.name
     """, (g.user["id"], g.user["id"])).fetchall()
     return render_template("available.html", courses=courses)
+
+
+@bp.post("/<int:course_id>/request")
+@login_required
+def request_enrollment(course_id):
+    if g.user["role"] != "student":
+        abort(403)
+    student_id = g.user["id"]
+    with get_db() as db:
+        result = db.execute("""
+            INSERT OR IGNORE INTO enrollment_requests(student_id, course_id)
+            SELECT ?, c.id FROM courses c JOIN users owner ON owner.id = c.user_id
+            WHERE c.id = ? AND owner.role = 'admin' AND NOT EXISTS (
+                SELECT 1 FROM enrollments WHERE student_id = ? AND course_id = c.id
+            )
+        """, (student_id, course_id, student_id))
+        if not result.rowcount:
+            abort(409)
+    flash("Request sent. Waiting for admin approval.")
+    return redirect(url_for("courses.available"))
