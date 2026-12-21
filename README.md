@@ -123,3 +123,13 @@ All 23 tests passed in the latest recorded local run.
 
 Phase 1 core functionality is implemented and locally tested.
 Live deployment and additional features are reserved for Phase 2.
+
+## Local administrator setup
+
+Stop the app and back up instance/campushub.sqlite3 before upgrading.
+The first startup keeps existing accounts as students, enrolls each in their
+original courses and copies completed work once. Registration always creates a student.
+
+From the activated virtual environment run `python -m flask --app app auth create-admin admin@example.org`.
+Use a fresh address and enter the password twice at the hidden prompts.
+Sign in normally with that address. Existing accounts cannot be promoted by this command.

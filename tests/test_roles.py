@@ -33,3 +33,15 @@ def test_signup_cannot_choose_admin(tmp_path):
     client.post('/register', data=dict(name='Student', email='s@example.org',
                                        password='long-password', role='admin'))
     assert b'Student (student)' in client.get('/').data
+
+
+def test_admin_command(tmp_path):
+    app = create_app({'DATABASE': str(tmp_path / 'test.db'), 'TESTING': True})
+    runner = app.test_cli_runner()
+    args = ['auth', 'create-admin', 'admin@example.org']
+    passwords = 'long-password\nlong-password\n'
+    result = runner.invoke(args=args, input=passwords)
+    assert result.exit_code == 0, result.output
+    assert runner.invoke(args=args, input=passwords).exit_code != 0
+    with app.app_context():
+        assert get_db().execute('SELECT role FROM users').fetchone()[0] == 'admin'

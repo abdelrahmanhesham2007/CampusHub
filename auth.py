@@ -89,3 +89,21 @@ def admin_required(view):
             abort(403)
         return view(*args, **kwargs)
     return wrapped
+
+
+@bp.cli.command('create-admin')
+@click.argument('email')
+@click.password_option()
+def create_admin(email, password):
+    """Create a new administrator locally without elevating a public account."""
+    email = email.strip().lower()
+    if (email.count('@') != 1 or not all(email.split('@')) or len(email) > 254
+            or any(c.isspace() for c in email) or not 8 <= len(password) <= 128):
+        raise click.ClickException('Enter a valid email and an 8–128 character password.')
+    try:
+        with get_db() as db:
+            db.execute("INSERT INTO users(name, email, password_hash, role) "
+                       "VALUES ('Admin', ?, ?, 'admin')", (email, generate_password_hash(password)))
+    except sqlite3.IntegrityError:
+        raise click.ClickException('Email already registered. Use a new address.')
+    click.echo('Admin created.')
