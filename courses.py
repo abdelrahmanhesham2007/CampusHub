@@ -211,3 +211,17 @@ def roster(course_id):
         WHERE e.course_id = ? ORDER BY u.name, u.email
     """, (course_id,)).fetchall()
     return render_template("roster.html", course=course, students=students)
+
+
+@bp.post("/<int:course_id>/remove/<int:student_id>")
+@admin_required
+def remove_student(course_id, student_id):
+    with get_db() as db:
+        result = db.execute("""
+            DELETE FROM enrollments WHERE course_id = ? AND student_id = ?
+            AND course_id IN (SELECT id FROM courses WHERE user_id = ?)
+        """, (course_id, student_id, g.user["id"]))
+        if not result.rowcount:
+            abort(404)
+    flash("Student removed. Their assignment progress is saved.")
+    return redirect(url_for("courses.roster", course_id=course_id))

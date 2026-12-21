@@ -155,3 +155,22 @@ def test_roster_only_includes_approved_students(setup):
     submit(admin, '/courses/1/approve/2')
     assert b'sam@example.org' in admin.get(path).data
     assert b'View enrolled students' not in student.get('/courses/').data
+
+
+def test_removal_revokes_access_until_reapproved(setup):
+    app, admin, student = setup
+    submit(student, '/courses/1/request')
+    submit(admin, '/courses/1/approve/2')
+    submit(student, '/assignments/1/toggle')
+    path = '/courses/1/remove/2'
+    assert submit(student, path).status_code == 403
+    assert admin.post(path).status_code == 400
+    assert submit(admin, path).status_code == 302
+    assert submit(admin, path).status_code == 404
+    assert b'Databases' not in student.get('/courses/').data
+    assert b'SQL Lab' not in student.get('/assignments/').data
+    assert submit(student, '/assignments/1/toggle').status_code == 404
+    submit(student, '/courses/1/request')
+    assert b'SQL Lab' not in student.get('/assignments/').data
+    submit(admin, '/courses/1/approve/2')
+    assert b'Completed' in student.get('/assignments/').data
