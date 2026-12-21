@@ -129,3 +129,17 @@ def test_request_again_after_decline(setup):
     assert b'SQL Lab' not in student.get('/assignments/').data
     assert submit(admin, '/courses/1/approve/2').status_code == 302
     assert b'SQL Lab' in student.get('/assignments/').data
+
+
+def test_cancel_pending_request(setup):
+    app, admin, student = setup
+    submit(student, '/courses/1/request')
+    assert b'Cancel request' in student.get('/courses/available').data
+    assert submit(admin, '/courses/1/cancel').status_code == 403
+    assert student.post('/courses/1/cancel').status_code == 400
+    assert submit(student, '/courses/1/cancel').status_code == 302
+    assert submit(admin, '/courses/1/approve/2').status_code == 404
+    assert b'Request enrollment' in student.get('/courses/available').data
+    assert submit(student, '/courses/1/request').status_code == 302
+    submit(admin, '/courses/1/decline/2')
+    assert submit(student, '/courses/1/cancel').status_code == 404

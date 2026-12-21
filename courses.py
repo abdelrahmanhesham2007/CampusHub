@@ -179,3 +179,19 @@ def decline(course_id, student_id):
             abort(404)
     flash("Enrollment declined.")
     return redirect(url_for("courses.requests"))
+
+
+@bp.post("/<int:course_id>/cancel")
+@login_required
+def cancel_request(course_id):
+    if g.user["role"] != "student":
+        abort(403)
+    with get_db() as db:
+        result = db.execute("""
+            DELETE FROM enrollment_requests
+            WHERE student_id = ? AND course_id = ? AND status = 'pending'
+        """, (g.user["id"], course_id))
+        if not result.rowcount:
+            abort(404)
+    flash("Request cancelled.")
+    return redirect(url_for("courses.available"))

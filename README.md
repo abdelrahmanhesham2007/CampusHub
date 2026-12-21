@@ -149,3 +149,9 @@ Each administrator manages only courses they created. A request grants no access
 until the course owner approves it. Student-created Phase 1 records remain
 private and read-only. The legacy assignments.status column is retained for
 upgrade compatibility. Current progress comes from completions.
+
+### Request decisions
+
+Students can cancel a pending request under Browse courses. The course admin can
+approve or decline it under Enrollment requests. Declined students see the decision
+and can select Request again. Only approval unlocks assignments.
