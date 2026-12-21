@@ -174,3 +174,42 @@ def test_removal_revokes_access_until_reapproved(setup):
     assert b'SQL Lab' not in student.get('/assignments/').data
     submit(admin, '/courses/1/approve/2')
     assert b'Completed' in student.get('/assignments/').data
+
+
+def test_drop_own_enrollment_only(setup):
+    app, admin, student = setup
+    with app.app_context():
+        with get_db() as db:
+            db.execute("INSERT INTO users VALUES(3,'Peer','peer@example.org','hash','student')")
+            db.execute("INSERT INTO enrollments VALUES(3,1)")
+            db.execute("INSERT INTO courses VALUES(2,2,'Legacy','OLD')")
+            db.execute("INSERT INTO enrollments VALUES(2,2)")
+    submit(student, '/courses/1/request')
+    submit(admin, '/courses/1/approve/2')
+    assert student.get('/courses/').data.count(b'Drop course') == 1
+    assert submit(student, '/courses/2/drop').status_code == 404
+    path = '/courses/1/drop'
+    assert submit(admin, path).status_code == 403
+    assert student.post(path).status_code == 400
+    assert submit(student, path, student_id='3').status_code == 302
+    assert submit(student, path).status_code == 404
+    assert b'SQL Lab' not in student.get('/assignments/').data
+    roster = admin.get('/courses/1/students').data
+    assert b'peer@example.org' in roster and b'sam@example.org' not in roster
+    assert submit(student, '/courses/1/request').status_code == 302
+
+
+def test_other_admin_cannot_manage_requests_or_roster(setup):
+    app, admin, student = setup
+    with app.app_context():
+        with get_db() as db:
+            db.execute("INSERT INTO users VALUES(3,'Other','other@example.org','hash','admin')")
+    other = app.test_client()
+    with other.session_transaction() as session:
+        session['user_id'] = 3
+    submit(student, '/courses/1/request')
+    assert submit(other, '/courses/1/decline/2').status_code == 404
+    assert submit(admin, '/courses/1/approve/2').status_code == 302
+    assert other.get('/courses/1/students').status_code == 404
+    assert submit(other, '/courses/1/remove/2').status_code == 404
+    assert b'SQL Lab' in student.get('/assignments/').data

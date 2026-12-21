@@ -46,6 +46,12 @@
                     Delete Course
                 </button>
             </form>
+            {% elif course.owner_role == "admin" %}
+            <form method="post" action="{{ url_for('courses.drop_course', course_id=course.id) }}"
+                  onsubmit="return confirm('Drop this course? You will need approval to rejoin.')">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit">Drop course</button>
+            </form>
             {% endif %}
         </article>
     {% else %}
