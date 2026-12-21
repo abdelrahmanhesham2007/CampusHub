@@ -7,6 +7,17 @@
   <h1>My assignments</h1>
   {% if admin %}<a class="button" href="{{ url_for('assignments.create') }}">Add assignment</a>{% endif %}
 </div>
+{% if not admin %}
+<form method="get" style="margin-bottom:16px">
+  <label for="status">Assignment status</label>
+  <select id="status" name="status">
+    {% for choice in ['All', 'Pending', 'Completed'] %}
+    <option {% if status == choice %}selected{% endif %}>{{ choice }}</option>
+    {% endfor %}
+  </select>
+  <button type="submit">Filter</button>
+</form>
+{% endif %}
 {% if assignments %}
 <table style="width:100%;border-collapse:collapse">
   <thead>
@@ -39,7 +50,7 @@
   </tbody>
 </table>
 {% else %}
-<p>No assignments yet.</p>
+<p>{{ 'No matching assignments.' if status != 'All' else 'No assignments yet.' }}</p>
 {% endif %}
 </section>
 {% endblock %}
