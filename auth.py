@@ -1,6 +1,7 @@
 from functools import wraps
 import sqlite3
-from flask import Blueprint, flash, g, redirect, render_template, request, session, url_for
+import click
+from flask import abort, Blueprint, flash, g, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash, generate_password_hash
 from db import get_db
 
@@ -11,7 +12,7 @@ bp = Blueprint('auth', __name__)
 def load_user():
     user_id = session.get('user_id')
     g.user = None if user_id is None else get_db().execute(
-        'SELECT id, name, email FROM users WHERE id = ?', (user_id,)
+        'SELECT id, name, email, role FROM users WHERE id = ?', (user_id,)
     ).fetchone()
     if user_id is not None and g.user is None:
         session.clear()
@@ -78,3 +79,31 @@ def login():
 def logout():
     session.clear()
     return redirect(url_for('home'))
+
+
+def admin_required(view):
+    @login_required
+    @wraps(view)
+    def wrapped(*args, **kwargs):
+        if g.user['role'] != 'admin':
+            abort(403)
+        return view(*args, **kwargs)
+    return wrapped
+
+
+@bp.cli.command('create-admin')
+@click.argument('email')
+@click.password_option()
+def create_admin(email, password):
+    """Create a new administrator locally without elevating a public account."""
+    email = email.strip().lower()
+    if (email.count('@') != 1 or not all(email.split('@')) or len(email) > 254
+            or any(c.isspace() for c in email) or not 8 <= len(password) <= 128):
+        raise click.ClickException('Enter a valid email and an 8–128 character password.')
+    try:
+        with get_db() as db:
+            db.execute("INSERT INTO users(name, email, password_hash, role) "
+                       "VALUES ('Admin', ?, ?, 'admin')", (email, generate_password_hash(password)))
+    except sqlite3.IntegrityError:
+        raise click.ClickException('Email already registered. Use a new address.')
+    click.echo('Admin created.')

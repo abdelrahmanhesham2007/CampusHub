@@ -100,7 +100,7 @@ def test_course_ownership(client, app):
     with app.app_context():
         db = get_db()
         db.execute(
-            "INSERT INTO users VALUES "
+            "INSERT INTO users(id,name,email,password_hash) VALUES "
             "(2, 'Other Student', 'other@example.com', 'test')"
         )
         db.execute(
