@@ -11,7 +11,7 @@ upload() {
   local body code
   body="$(mktemp)"
   code="$(curl -sS --max-time 45 -H "Authorization: Token $PA_TOKEN" \
-    -F "content=@$1" "$api/files/path$2" -o "$body" -w '%{http_code}')"
+    -F "content=@$1;type=application/octet-stream;filename=${1##*/}" "$api/files/path$2" -o "$body" -w '%{http_code}')"
   if [[ "$code" != 2* ]]; then
     echo "Upload failed (HTTP $code): $1 -> $2" >&2
     head -c 500 "$body" >&2; echo >&2
