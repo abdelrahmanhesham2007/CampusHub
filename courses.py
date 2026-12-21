@@ -12,7 +12,8 @@ def index():
     if g.user['role'] == 'admin':
         query = "SELECT * FROM courses WHERE user_id = ? ORDER BY code"
     else:
-        query = ("SELECT c.* FROM courses c JOIN enrollments e ON e.course_id = c.id "
+        query = ("SELECT c.*, owner.role AS owner_role FROM courses c "
+                 "JOIN users owner ON owner.id = c.user_id JOIN enrollments e ON e.course_id = c.id "
                  "WHERE e.student_id = ? ORDER BY c.code")
     courses = get_db().execute(query, (g.user['id'],)).fetchall()
     return render_template("courses.html", courses=courses)
@@ -195,3 +196,50 @@ def cancel_request(course_id):
             abort(404)
     flash("Request cancelled.")
     return redirect(url_for("courses.available"))
+
+
+@bp.get("/<int:course_id>/students")
+@admin_required
+def roster(course_id):
+    db = get_db()
+    course = db.execute("SELECT id, code, name FROM courses WHERE id = ? AND user_id = ?",
+                        (course_id, g.user["id"])).fetchone()
+    if not course:
+        abort(404)
+    students = db.execute("""
+        SELECT u.id, u.name, u.email FROM users u
+        JOIN enrollments e ON e.student_id = u.id
+        WHERE e.course_id = ? ORDER BY u.name, u.email
+    """, (course_id,)).fetchall()
+    return render_template("roster.html", course=course, students=students)
+
+
+@bp.post("/<int:course_id>/remove/<int:student_id>")
+@admin_required
+def remove_student(course_id, student_id):
+    with get_db() as db:
+        result = db.execute("""
+            DELETE FROM enrollments WHERE course_id = ? AND student_id = ?
+            AND course_id IN (SELECT id FROM courses WHERE user_id = ?)
+        """, (course_id, student_id, g.user["id"]))
+        if not result.rowcount:
+            abort(404)
+    flash("Student removed. Their assignment progress is saved.")
+    return redirect(url_for("courses.roster", course_id=course_id))
+
+
+@bp.post("/<int:course_id>/drop")
+@login_required
+def drop_course(course_id):
+    if g.user["role"] != "student":
+        abort(403)
+    with get_db() as db:
+        result = db.execute("""
+            DELETE FROM enrollments WHERE course_id = ? AND student_id = ?
+            AND course_id IN (SELECT c.id FROM courses c JOIN users u ON c.user_id = u.id
+                              WHERE u.role = 'admin')
+        """, (course_id, g.user["id"]))
+        if not result.rowcount:
+            abort(404)
+    flash("Course dropped. Your progress is saved if you rejoin.")
+    return redirect(url_for("courses.index"))

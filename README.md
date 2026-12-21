@@ -100,10 +100,10 @@ Latest recorded local test results:
 | Assignment Management | 10 |
 | Bug Fix Regression | 2 |
 | Roles and migration | 3 |
-| Enrollment | 2 |
-| Total | 33 |
+| Enrollment | 10 |
+| Total | 41 |
 
-All 33 tests passed in the latest recorded local run.
+All 41 tests passed in the latest recorded local run.
 
 ## GitHub Workflow
 
@@ -155,3 +155,17 @@ upgrade compatibility. Current progress comes from completions.
 Students can cancel a pending request under Browse courses. The course admin can
 approve or decline it under Enrollment requests. Declined students see the decision
 and can select Request again. Only approval unlocks assignments.
+
+### Course roster and withdrawal
+
+From My Courses the managing admin can select View enrolled students to see
+approved students and remove one. A student can select Drop course on their
+own course. Both actions require confirmation and immediately revoke access
+to the course and its assignments. They preserve the student's completion
+history. Rejoining requires a new request and approval. Private Phase 1
+courses cannot be dropped because they are unavailable for re-enrollment.
+
+To verify, enroll two test students, then mark one student's assignment
+complete. Remove that student and verify the second student still has
+access. Have the removed student request approval again. Once approved,
+check that the completed assignment is still marked complete.

@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Enrolled students | CampusHub{% endblock %}
+{% block content %}
+<section class="panel">
+  <h1>{{ course.code }} · {{ course.name }}</h1>
+  <h2>Enrolled students ({{ students|length }})</h2>
+  {% for student in students %}
+    <article>
+      <p>{{ student.name }} ({{ student.email }})</p>
+      <form method="post" action="{{ url_for('courses.remove_student', course_id=course.id, student_id=student.id) }}"
+            onsubmit="return confirm('Remove this student? They will need approval to rejoin.')">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit">Remove student</button>
+      </form>
+    </article>
+  {% else %}
+    <p>No enrolled students yet.</p>
+  {% endfor %}
+  <a href="{{ url_for('courses.index') }}">My Courses</a>
+</section>
+{% endblock %}
