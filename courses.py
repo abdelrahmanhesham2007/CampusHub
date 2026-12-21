@@ -145,3 +145,19 @@ def requests():
         WHERE c.user_id = ? ORDER BY c.code, u.name
     """, (g.user["id"],)).fetchall()
     return render_template("requests.html", pending=pending)
+
+
+@bp.post("/<int:course_id>/approve/<int:student_id>")
+@admin_required
+def approve(course_id, student_id):
+    with get_db() as db:
+        result = db.execute("""
+            DELETE FROM enrollment_requests WHERE student_id = ? AND course_id = ?
+            AND course_id IN (SELECT id FROM courses WHERE user_id = ?)
+        """, (student_id, course_id, g.user["id"]))
+        if not result.rowcount:
+            abort(404)
+        db.execute("INSERT INTO enrollments(student_id, course_id) VALUES (?, ?)",
+                   (student_id, course_id))
+    flash("Enrollment approved.")
+    return redirect(url_for("courses.requests"))
