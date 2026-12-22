@@ -167,3 +167,40 @@ def test_malformed_course_id(app, invalid_id):
     assert response.status_code == 200
     assert b'Choose one of your courses' in response.data
     assert count_assignments(app) == 0
+
+
+def test_filter_shows_only_chosen_status(app):
+    admin, course = make_admin(app, 'admin@example.com')
+    add(admin, course, title='Essay')
+    add(admin, course, title='Quiz')
+    reader = student(app, 'reader@example.com', course)
+    post(reader, '/assignments/1/toggle', {})
+
+    completed = reader.get('/assignments/?status=Completed').data
+    assert b'Essay' in completed and b'Quiz' not in completed
+    pending = reader.get('/assignments/?status=Pending').data
+    assert b'Quiz' in pending and b'Essay' not in pending
+
+
+def test_unknown_filter_shows_everything(app):
+    admin, course = make_admin(app, 'admin@example.com')
+    add(admin, course, title='Essay')
+    reader = student(app, 'reader@example.com', course)
+    assert b'Essay' in reader.get('/assignments/?status=banana').data
+
+
+def test_filter_is_separate_for_each_student(app):
+    admin, course = make_admin(app, 'admin@example.com')
+    add(admin, course, title='Essay')
+    first = student(app, 'first@example.com', course)
+    second = student(app, 'second@example.com', course)
+    post(first, '/assignments/1/toggle', {})
+    assert b'Essay' in first.get('/assignments/?status=Completed').data
+    assert b'No completed assignments' in second.get('/assignments/?status=Completed').data
+
+
+def test_admin_does_not_get_the_filter(app):
+    admin, course = make_admin(app, 'admin@example.com')
+    add(admin, course, title='Essay')
+    page = admin.get('/assignments/?status=Completed').data
+    assert b'Essay' in page and b'Filter by status' not in page
