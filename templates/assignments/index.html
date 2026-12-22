@@ -12,6 +12,7 @@
   {% for choice in ['All', 'Pending', 'Completed'] %}
   <a href="{{ url_for('assignments.index', status=choice) }}"{% if choice == status %} aria-current="page" style="font-weight:700"{% endif %}>{{ choice }}</a>
   {% endfor %}
+  <a href="{{ url_for('assignments.overdue') }}">Overdue</a>
 </nav>
 {% endif %}
 {% if assignments %}

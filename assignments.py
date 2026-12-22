@@ -1,9 +1,14 @@
-from datetime import date
+from datetime import date, datetime
+from zoneinfo import ZoneInfo
 from flask import Blueprint, abort, flash, g, redirect, render_template, request, url_for
 from auth import admin_required, login_required
 from db import get_db
 
 bp = Blueprint('assignments', __name__, url_prefix='/assignments')
+
+
+def cairo_today():
+    return datetime.now(ZoneInfo('Africa/Cairo')).date().isoformat()
 
 
 def get_user_courses():
@@ -39,7 +44,7 @@ def read_form(courses):
         errors.append('Choose one of your courses.')
 
     try:
-        date.fromisoformat(due_date)
+        due_date = date.fromisoformat(due_date).isoformat()
     except ValueError:
         errors.append('Enter a valid due date.')
 
@@ -79,7 +84,26 @@ def index():
         assignments = [a for a in assignments if a['status'] == status]
 
     return render_template('assignments/index.html', assignments=assignments,
-                           status=status, today=date.today().isoformat())
+                           status=status, today=cairo_today())
+
+
+@bp.get('/overdue')
+@login_required
+def overdue():
+    if g.user['role'] != 'student':
+        abort(403)
+    assignments = get_db().execute(
+        """
+        SELECT a.id, a.title, a.due_date, c.name AS course_name, c.code AS course_code
+        FROM assignments a JOIN courses c ON c.id = a.course_id
+        JOIN enrollments e ON e.course_id = c.id
+        LEFT JOIN completions done ON done.assignment_id = a.id AND done.student_id = e.student_id
+        WHERE e.student_id = ? AND done.assignment_id IS NULL AND a.due_date < ?
+        ORDER BY a.due_date, a.id
+        """,
+        (g.user['id'], cairo_today())
+    ).fetchall()
+    return render_template('assignments/overdue.html', assignments=assignments)
 
 
 @bp.route('/new', methods=['GET', 'POST'])
