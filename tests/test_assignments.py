@@ -1,6 +1,8 @@
 import re
+from datetime import date, timedelta
 import pytest
 from app import create_app
+from assignments import cairo_today
 from db import get_db
 
 
@@ -157,7 +159,8 @@ def test_csrf_required(app):
                            data={'title': 'X', 'course_id': str(course_id), 'due_date': '2026-12-10'})
     assert response.status_code == 400
     assert count_assignments(app) == 0
-    
+
+
 @pytest.mark.parametrize("invalid_id", ["\u00b2", "9" * 5000])
 def test_malformed_course_id(app, invalid_id):
     client, _ = make_admin(app, 'a@example.com')
@@ -204,3 +207,45 @@ def test_admin_does_not_get_the_filter(app):
     add(admin, course, title='Essay')
     page = admin.get('/assignments/?status=Completed').data
     assert b'Essay' in page and b'Filter by status' not in page
+
+
+def day(offset):
+    """A date relative to today in Cairo: -1 is yesterday, 1 is tomorrow."""
+    return (date.fromisoformat(cairo_today()) + timedelta(days=offset)).isoformat()
+
+
+def test_overdue_lists_only_past_dates(app):
+    admin, course = make_admin(app, 'admin@example.com')
+    add(admin, course, title='Yesterday task', due_date=day(-1))
+    add(admin, course, title='Today task', due_date=day(0))
+    add(admin, course, title='Tomorrow task', due_date=day(1))
+    reader = student(app, 'reader@example.com', course)
+    page = reader.get('/assignments/overdue').data
+    assert b'Yesterday task' in page
+    assert b'Today task' not in page
+    assert b'Tomorrow task' not in page
+
+
+def test_completed_work_leaves_only_that_students_overdue_list(app):
+    admin, course = make_admin(app, 'admin@example.com')
+    add(admin, course, title='Late essay', due_date=day(-1))
+    first = student(app, 'first@example.com', course)
+    second = student(app, 'second@example.com', course)
+    post(first, '/assignments/1/toggle', {})
+    assert b'Nothing overdue' in first.get('/assignments/overdue').data
+    assert b'Late essay' in second.get('/assignments/overdue').data
+
+
+def test_overdue_access_rules(app):
+    admin, course = make_admin(app, 'admin@example.com')
+    add(admin, course, title='Late essay', due_date=day(-1))
+    assert admin.get('/assignments/overdue').status_code == 403
+    assert '/login' in app.test_client().get('/assignments/overdue').headers['Location']
+    outsider = student(app, 'outsider@example.com')
+    assert b'Late essay' not in outsider.get('/assignments/overdue').data
+
+
+def test_due_date_is_saved_in_one_format(app):
+    admin, course = make_admin(app, 'admin@example.com')
+    add(admin, course, due_date='20261210')
+    assert b'2026-12-10' in admin.get('/assignments/').data
