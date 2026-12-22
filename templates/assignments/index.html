@@ -7,6 +7,13 @@
   <h1>My assignments</h1>
   {% if admin %}<a class="button" href="{{ url_for('assignments.create') }}">Add assignment</a>{% endif %}
 </div>
+{% if not admin %}
+<nav aria-label="Filter by status" style="padding:0;margin:0 0 16px;justify-content:flex-start">
+  {% for choice in ['All', 'Pending', 'Completed'] %}
+  <a href="{{ url_for('assignments.index', status=choice) }}"{% if choice == status %} aria-current="page" style="font-weight:700"{% endif %}>{{ choice }}</a>
+  {% endfor %}
+</nav>
+{% endif %}
 {% if assignments %}
 <table style="width:100%;border-collapse:collapse">
   <thead>
@@ -39,7 +46,7 @@
   </tbody>
 </table>
 {% else %}
-<p>No assignments yet.</p>
+<p>{% if status == 'All' %}No assignments yet.{% else %}No {{ status|lower }} assignments.{% endif %}</p>
 {% endif %}
 </section>
 {% endblock %}
