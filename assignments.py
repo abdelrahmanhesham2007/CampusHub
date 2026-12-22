@@ -71,8 +71,15 @@ def index():
             WHERE e.student_id = ? ORDER BY done.assignment_id IS NOT NULL, a.due_date, a.id
         """
     assignments = get_db().execute(query, (g.user['id'],)).fetchall()
+
+    status = request.args.get('status')
+    if g.user['role'] != 'student' or status not in ('Pending', 'Completed'):
+        status = 'All'
+    if status != 'All':
+        assignments = [a for a in assignments if a['status'] == status]
+
     return render_template('assignments/index.html', assignments=assignments,
-                           today=date.today().isoformat())
+                           status=status, today=date.today().isoformat())
 
 
 @bp.route('/new', methods=['GET', 'POST'])
