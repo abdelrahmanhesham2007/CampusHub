@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+{% block title %}Overdue | CampusHub{% endblock %}
+{% block content %}
+<section class="panel">
+<h1>Overdue assignments</h1>
+<p><a href="{{ url_for('assignments.index') }}">Back to all assignments</a></p>
+{% if assignments %}
+<table style="width:100%;border-collapse:collapse">
+  <thead>
+    <tr><th align="left">Title</th><th align="left">Course</th><th align="left">Due date</th><th align="left">Actions</th></tr>
+  </thead>
+  <tbody>
+  {% for a in assignments %}
+    <tr>
+      <td>{{ a['title'] }}</td>
+      <td>{{ a['course_code'] }} - {{ a['course_name'] }}</td>
+      <td>{{ a['due_date'] }}</td>
+      <td>
+        <form method="post" action="{{ url_for('assignments.toggle', assignment_id=a['id']) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit">Mark completed</button>
+        </form>
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p>Nothing overdue.</p>
+{% endif %}
+</section>
+{% endblock %}
