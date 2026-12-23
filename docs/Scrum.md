@@ -6,7 +6,7 @@
 | --- | --- |
 | Date | 20 December 2026 |
 | Type | Sprint planning and progress review |
-| Attendees | All project team members |
+| Attendees | Abdelrahman , Ahmed , Youssef|
 
 ### Discussion and decisions
 
