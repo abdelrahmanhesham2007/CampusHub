@@ -1,10 +1,10 @@
 # CampusHub · Software requirements specification
 
-CSCI313 · Nile University · Phase 2 review draft · 21 December 2026
+CSCI313 · Nile University · Phase 2 release specification · Version 1.0 · Updated 23 December 2026
 
 ## 1. Purpose and scope
 
-CampusHub gives students a personal list of approved courses, deadlines and progress. A course administrator controls membership and publishes assignments. This document specifies the target release. The [backlog](Product-Backlog.md) separates baseline behavior from Phase 2 work under review. A completion records the student's own progress. It does not constitute a file submission, grade or instructor approval.
+CampusHub gives students a personal list of approved courses, deadlines and progress. A course administrator controls membership and publishes assignments. This document specifies the Phase 2 release scope. The [backlog](Product-Backlog.md) distinguishes baseline behavior from the six Phase 2 features implemented and merged into the project. Documented acceptance criteria remain subject to final manual verification where indicated. A completion records the student's own progress. It does not constitute a file submission, grade or instructor approval.
 
 ### Actors and boundaries
 
@@ -19,11 +19,11 @@ An administrator manages only the courses they created. The public site does not
 
 ## 2. Interfaces and assumptions
 
-A browser renders HTML and CSS from Flask and submits forms over HTTPS in production. Responses use redirects after successful writes and visible messages for validation errors. Dates are stored as ISO calendar dates. The target deadline view uses Africa/Cairo. A single persistent SQLite database stores all users on a deployment. A local database and a deployed database are independent. No university account ownership verification is implied.
+A browser renders HTML and CSS from Flask and submits forms over HTTPS in production. Responses use redirects after successful writes and visible messages for validation errors. Dates are stored as ISO calendar dates. The overdue-deadline view uses Africa/Cairo. A single persistent SQLite database stores all users on a deployment. A local database and a deployed database are independent. No university account ownership verification is implied.
 
 ## 3. Functional requirements
 
-Each row specifies an observable acceptance condition. P2 identifies proposed changes under review.
+Each row specifies an observable acceptance condition. P2 identifies the six Phase 2 features included in the release scope. Passing automated checks does not by itself establish every manual acceptance condition.
 
 | ID | Trigger and required behavior | Verification |
 |---|---|---|
@@ -69,4 +69,20 @@ See [system models](diagrams/README.md) for entities, key constraints and intera
 
 ## 7. Release evidence
 
-Use [verification matrix](Test-Plan.md) for test cases and [milestones](Milestones.md) for release gates. Live availability, peer review and team attendance require their own evidence.
+- **Live application:** https://campushubnu.pythonanywhere.com/
+- **Source code:** https://github.com/abdelrahmanhesham2007/CampusHub
+- **CI/CD evidence:** [GitHub Actions](https://github.com/abdelrahmanhesham2007/CampusHub/actions); automated testing and the production deployment workflow are configured.
+- **Verification:** The previously recorded final integration run reported 55 passing pytest tests. See the [verification matrix](Test-Plan.md) for test cases and [milestones](Milestones.md) for release gates; update those records to reflect the final integrated revision.
+
+A reachable public home page and successful automated workflow do not substitute for the documented end-to-end checks with separate administrator and student accounts, persistent data after redeployment, peer review evidence, or authentic team meeting records. Record the results of those checks rather than assuming they passed.
+
+## 8. Document control
+
+| Field | Value |
+|---|---|
+| Document | Software Requirements Specification (SRS) |
+| Version | 1.0 |
+| Last updated | 23 December 2026 |
+| Scope | CampusHub Phase 2 release |
+| Approval | Team review pending |
+| Change summary | Updated release terminology, deployment references and evidence status; preserved FR01–FR16 and NFR01–NFR06 acceptance criteria. |
