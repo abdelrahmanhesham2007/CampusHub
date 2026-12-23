@@ -3,12 +3,29 @@
 A student academic management system developed for the
 CSCI313 Software Engineering course at Nile University.
 
-## Phase 2 review
+## Phase 2 Release
 
 [Requirements](docs/SRS.md) · [System models](docs/diagrams/README.md) · [Test plan](docs/Test-Plan.md) · [Backlog](docs/Product-Backlog.md) · [Milestones](docs/Milestones.md) · [Scrum](docs/Scrum.md)
 
-The six changes under review cover display names and passwords, course search and sorting, and assignment filtering and overdue work. See the backlog for ownership and acceptance tests. Deployment setup is tracked in [#33](https://github.com/abdelrahmanhesham2007/CampusHub/issues/33).
+## Live Demo
 
+https://campushubnu.pythonanywhere.com/
+
+## Phase 2 Features
+
+- Edit Profile Name
+- Change Password
+- Course Search
+- Course Sorting
+- Assignment Status Filtering
+- Overdue Assignments
+
+## Project Status
+
+- Application deployed successfully.
+- All six Phase 2 features implemented and merged.
+- 55 automated tests passed on revision 66c0394.
+- Automated testing and deployment configured using GitHub Actions.
 ## Project Overview
 
 CampusHub helps university students organize their courses,
